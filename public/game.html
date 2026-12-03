@@ -1,0 +1,3401 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Der Schatten-Kompass im Nebelwald</title>
+    <style>
+      /* =========================================================================
+         16-BIT NEBELWALD & PERGAMENT DESIGN (URSPRÜNGLICHER STIL)
+         Komplett offline, ohne externe Bibliotheken oder Schriften.
+         ========================================================================= */
+      :root {
+        --bg-deep: #09100e;
+        --bg-panel: #121f1b;
+        --bg-panel-alt: #182924;
+        --border-16bit: #3c5c50;
+        --border-highlight: #7bb8a0;
+        --text-main: #eef6f2;
+        --text-muted: #a3bdb2;
+        --accent-gold: #e8ba58;
+        --accent-lantern: #ffcf6e;
+        --success-bg: #163827;
+        --success-border: #48c785;
+        --success-text: #aef5ce;
+        --error-bg: #3b191e;
+        --error-border: #de6872;
+        --error-text: #ffc4c9;
+        --btn-bg: #1c312a;
+        --btn-hover: #27453b;
+        --btn-shadow: #060b09;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg-deep);
+        color: var(--text-main);
+        font-family: "Courier New", Courier, monospace;
+        line-height: 1.45;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+
+      body {
+        background-image:
+          radial-gradient(circle at 20% 10%, rgba(65, 115, 98, 0.16), transparent 45%),
+          radial-gradient(circle at 85% 25%, rgba(232, 186, 88, 0.08), transparent 42%),
+          linear-gradient(180deg, #09100e 0%, #0d1714 100%);
+        display: flex;
+        justify-content: center;
+        padding: 12px;
+      }
+
+      .app-container {
+        width: 100%;
+        max-width: 960px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      /* 16-bit Rahmen-Stil */
+      .pixel-box {
+        background-color: var(--bg-panel);
+        border: 3px solid var(--border-16bit);
+        border-radius: 10px;
+        box-shadow:
+          inset 0 0 0 2px rgba(255, 255, 255, 0.04),
+          0 6px 0 var(--btn-shadow);
+      }
+
+      /* Kopfzeile mit Schatten-Kompass */
+      .top-bar {
+        padding: 12px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .title-group h1 {
+        margin: 0;
+        font-size: clamp(1.1rem, 3vw, 1.45rem);
+        letter-spacing: 0.03em;
+        color: var(--accent-gold);
+        text-shadow: 2px 2px 0 var(--btn-shadow);
+      }
+
+      .title-group p {
+        margin: 2px 0 0;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      .status-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .compass-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-panel-alt);
+        border: 2px solid var(--border-highlight);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.88rem;
+        font-weight: bold;
+      }
+
+      .stat-badge {
+        background: var(--bg-panel-alt);
+        border: 2px solid var(--accent-gold);
+        color: var(--accent-gold);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.86rem;
+        font-weight: bold;
+      }
+
+      .stone-badge {
+        background: var(--bg-panel-alt);
+        border: 2px solid #facc15;
+        color: #fef08a;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.86rem;
+        font-weight: bold;
+      }
+
+      .compass-svg {
+        width: 28px;
+        height: 28px;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        flex-shrink: 0;
+      }
+
+      .btn-wardrobe-top {
+        background: var(--btn-bg);
+        color: var(--accent-lantern);
+        border: 2px solid var(--border-highlight);
+        border-radius: 8px;
+        padding: 7px 11px;
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 3px 0 var(--btn-shadow);
+      }
+
+      .btn-wardrobe-top:hover {
+        background: var(--btn-hover);
+      }
+
+      .btn-wardrobe-top:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 var(--btn-shadow);
+      }
+
+      /* Spielfeld-Bereich (16-Bit Top-Down Canvas 16x10 Sichtfeld) */
+      .world-panel {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        position: relative;
+      }
+
+      .world-hud {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 0.88rem;
+        color: var(--text-muted);
+      }
+
+      .hud-hint {
+        color: var(--accent-lantern);
+        font-weight: bold;
+      }
+
+      .canvas-wrapper {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        background: #08110e;
+        border: 3px solid #2b453b;
+        border-radius: 8px;
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      /* Steuerungsleiste unter dem Spielfeld */
+      .controls-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 2px;
+      }
+
+      .controls-info {
+        font-size: 0.84rem;
+        color: var(--text-muted);
+        max-width: 520px;
+      }
+
+      .dpad-container {
+        display: grid;
+        grid-template-columns: repeat(3, 52px);
+        grid-template-rows: repeat(2, 46px);
+        gap: 6px;
+        margin-left: auto;
+      }
+
+      .dpad-btn {
+        background: var(--btn-bg);
+        color: var(--text-main);
+        border: 2px solid var(--border-highlight);
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 1.2rem;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 3px 0 var(--btn-shadow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: manipulation;
+      }
+
+      .dpad-btn:hover {
+        background: var(--btn-hover);
+      }
+
+      .dpad-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 var(--btn-shadow);
+        background: #2f5448;
+      }
+
+      .dpad-up { grid-column: 2; grid-row: 1; }
+      .dpad-left { grid-column: 1; grid-row: 2; }
+      .dpad-down { grid-column: 2; grid-row: 2; }
+      .dpad-right { grid-column: 3; grid-row: 2; }
+
+      /* =========================================================================
+         16-BIT PERGAMENT / DIALOG-OVERLAYS
+         ========================================================================= */
+      .overlay-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 10, 8, 0.82);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        z-index: 50;
+      }
+
+      .parchment-modal {
+        width: 100%;
+        max-width: 680px;
+        max-height: 92vh;
+        overflow-y: auto;
+        background: #1a2621;
+        border: 4px solid var(--accent-gold);
+        border-radius: 12px;
+        box-shadow:
+          inset 0 0 0 3px #2e4239,
+          0 12px 30px rgba(0, 0, 0, 0.75);
+        padding: 18px 18px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        user-select: text;
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 2px solid #2e443b;
+        padding-bottom: 10px;
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 1.12rem;
+        color: var(--accent-gold);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn-close-modal {
+        background: #23362f;
+        color: var(--text-main);
+        border: 2px solid var(--border-highlight);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-family: inherit;
+        font-size: 0.84rem;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .btn-close-modal:hover {
+        background: #2f4940;
+      }
+
+      .sample-badge {
+        display: inline-block;
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid #385247;
+        border-radius: 6px;
+        padding: 5px 10px;
+      }
+
+      .sentence-parchment {
+        background: #f2e8cf;
+        color: #1f1b16;
+        border: 3px solid #9c7c44;
+        border-radius: 10px;
+        padding: 18px 16px;
+        font-size: clamp(1.15rem, 3vw, 1.42rem);
+        font-weight: bold;
+        text-align: center;
+        box-shadow: inset 0 0 12px rgba(130, 98, 46, 0.25);
+      }
+
+      .article-blank {
+        display: inline-block;
+        min-width: 58px;
+        border-bottom: 3px solid #7c1d18;
+        color: #7c1d18;
+        margin-right: 8px;
+        letter-spacing: 0.08em;
+      }
+
+      .target-word {
+        font-weight: 900;
+        text-decoration: underline;
+        text-decoration-thickness: 3px;
+        text-underline-offset: 4px;
+        color: #7c1d18;
+        background: rgba(232, 186, 88, 0.48);
+        padding: 2px 7px;
+        border-radius: 5px;
+      }
+
+      .choices-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 10px;
+      }
+
+      .choice-btn {
+        min-height: 52px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 1.02rem;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 4px 0 var(--btn-shadow);
+        transition: transform 0.1s ease, filter 0.15s ease;
+      }
+
+      .choice-btn:hover:not(:disabled) {
+        filter: brightness(1.12);
+      }
+
+      .choice-btn:active:not(:disabled) {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 var(--btn-shadow);
+      }
+
+      .choice-btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
+      /* Farbliche Unterlegung der Wortarten */
+      .btn-nomen {
+        background: #5c1d22;
+        border: 2px solid #e56b73;
+        color: #ffe8ea;
+      }
+      .btn-verb {
+        background: #1a385c;
+        border: 2px solid #63a4eb;
+        color: #e6f2ff;
+      }
+      .btn-adjektiv {
+        background: #194a2e;
+        border: 2px solid #58c987;
+        color: #e6ffef;
+      }
+      .btn-konjunktion {
+        background: #5e4714;
+        border: 2px solid #e8ba58;
+        color: #fff8df;
+      }
+      .btn-praeposition {
+        background: #42245c;
+        border: 2px solid #b57ee6;
+        color: #f5eaff;
+      }
+
+      .stone-art-btn {
+        background: var(--btn-bg);
+        color: var(--accent-lantern);
+        border: 2px solid var(--accent-gold);
+      }
+
+      @keyframes buttonShake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-6px); }
+        40% { transform: translateX(6px); }
+        60% { transform: translateX(-4px); }
+        80% { transform: translateX(4px); }
+      }
+
+      .choice-btn.wrong-flash {
+        background: var(--error-bg);
+        border-color: var(--error-border);
+        color: var(--error-text);
+        animation: buttonShake 0.35s ease;
+        opacity: 1 !important;
+      }
+
+      .choice-btn.correct-flash {
+        background: var(--success-bg);
+        border-color: var(--success-border);
+        color: var(--success-text);
+        opacity: 1 !important;
+      }
+
+      .feedback-box {
+        padding: 12px 14px;
+        border-radius: 8px;
+        border: 2px solid #2e443b;
+        background: rgba(255, 255, 255, 0.04);
+        font-size: 0.94rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .feedback-success {
+        background: var(--success-bg);
+        border-color: var(--success-border);
+        color: var(--success-text);
+      }
+
+      .feedback-error {
+        background: var(--error-bg);
+        border-color: var(--error-border);
+        color: var(--error-text);
+      }
+
+      .btn-primary-gold {
+        background: var(--accent-gold);
+        color: #161812;
+        border: 2px solid #ffe49e;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 3px 0 #5c4311;
+      }
+
+      .btn-primary-gold:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #5c4311;
+      }
+
+      .btn-reset {
+        background: #271a1c;
+        color: #f5c6cb;
+        border: 2px solid #82494f;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 3px 0 var(--btn-shadow);
+      }
+
+      /* Garderobe & Charakter-Auswahl im 16-bit Stil */
+      .wardrobe-layout {
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        gap: 14px;
+        align-items: start;
+        background: var(--bg-panel-alt);
+        border: 2px solid var(--border-16bit);
+        border-radius: 10px;
+        padding: 12px;
+      }
+
+      .preview-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .preview-canvas {
+        width: 128px;
+        height: 128px;
+        background: #0d1714;
+        border: 2px solid var(--border-highlight);
+        border-radius: 8px;
+        image-rendering: pixelated;
+      }
+
+      .wardrobe-sections {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 0.85rem;
+      }
+
+      .wardrobe-group-label {
+        display: block;
+        font-weight: bold;
+        color: var(--accent-gold);
+        margin-bottom: 4px;
+      }
+
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .item-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--btn-bg);
+        color: var(--text-main);
+        border: 2px solid #3c5c50;
+        border-radius: 7px;
+        padding: 5px 9px;
+        font-family: inherit;
+        font-size: 0.8rem;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .item-pill:hover {
+        background: var(--btn-hover);
+      }
+
+      .item-pill.active {
+        border-color: var(--accent-gold);
+        background: #2b4439;
+        color: var(--accent-lantern);
+      }
+
+      .color-swatch {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        display: inline-block;
+      }
+
+      /* Kompass-Code Bereiche */
+      .code-section {
+        background: var(--bg-panel-alt);
+        border: 2px dashed var(--border-highlight);
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .code-box {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .code-text {
+        flex: 1 1 220px;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 1rem;
+        font-weight: bold;
+        letter-spacing: 0.06em;
+        background: #0d1714;
+        border: 2px solid var(--accent-gold);
+        color: var(--accent-lantern);
+        border-radius: 8px;
+        padding: 9px 12px;
+        word-break: break-all;
+        user-select: all;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+      }
+
+      .code-hint {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin: 0;
+      }
+
+      .code-input {
+        flex: 1 1 200px;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 1rem;
+        font-weight: bold;
+        letter-spacing: 0.06em;
+        background: #0d1714;
+        border: 2px solid var(--border-highlight);
+        color: var(--text-main);
+        border-radius: 8px;
+        padding: 9px 12px;
+        text-transform: uppercase;
+      }
+
+      .code-input:focus {
+        outline: none;
+        border-color: var(--accent-gold);
+      }
+
+      .code-input::placeholder {
+        color: #5f7a6f;
+        font-weight: normal;
+      }
+
+      .footer-note {
+        padding: 10px 14px;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-align: center;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 620px) {
+        .wardrobe-layout {
+          grid-template-columns: 1fr;
+        }
+        .controls-bar {
+          justify-content: center;
+        }
+        .dpad-container {
+          margin-left: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app-container">
+      <!-- Kopfzeile mit Schatten-Kompass, Level & Leuchtsteinen -->
+      <header class="pixel-box top-bar">
+        <div class="title-group">
+          <h1>Der Schatten-Kompass im Nebelwald</h1>
+          <p id="biomeSubtitle">Abschnitt: Düsterer Nadelwald • Löse alle 5 Wegweiser!</p>
+        </div>
+        <div class="status-group">
+          <div class="compass-badge" title="Kompass zeigt zum nächsten ungelösten Wegweiser">
+            <svg class="compass-svg" id="compassSvg" viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="16" r="14" fill="#0d1714" stroke="#e8ba58" stroke-width="2.5" />
+              <circle cx="16" cy="16" r="10" fill="none" stroke="#3c5c50" stroke-width="1" />
+              <polygon points="16,4 19.5,16 16,14 12.5,16" fill="#e8ba58" />
+              <polygon points="16,28 19.5,16 16,18 12.5,16" fill="#6b8f82" />
+              <circle cx="16" cy="16" r="2.2" fill="#eef6f2" />
+            </svg>
+            <span id="compassProgressText">Wegweiser: 0/5</span>
+          </div>
+          <div class="stat-badge" id="levelBadge">Level: 1</div>
+          <div class="stone-badge" id="stonesBadge">✦ Leuchtsteine: 0</div>
+          <button type="button" class="btn-wardrobe-top" id="openWardrobeBtn">🎒 Garderobe</button>
+        </div>
+      </header>
+
+      <!-- Top-Down 16-Bit Wald-Spielfeld (16x10 Sichtfeld auf 34x26 Karte) -->
+      <section class="pixel-box world-panel" aria-label="16-Bit Nebelwald Spielfeld">
+        <div class="world-hud">
+          <span id="statusBanner">Folge dem Pfad zu Wegweiser 1.</span>
+          <span class="hud-hint" id="zoneHint">Fortschritt: 0/5 Wegweiser</span>
+        </div>
+
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="forestCanvas"></canvas>
+        </div>
+
+        <div class="controls-bar">
+          <div class="controls-info">
+            <strong>Steuerung:</strong> Nutze <strong>Pfeiltasten / WASD</strong>, tippe direkt auf den <strong>Waldpfad</strong> oder nutze das Steuerkreuz rechts.
+          </div>
+          <div class="dpad-container" role="group" aria-label="Richtungstasten">
+            <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Nach oben">▲</button>
+            <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Nach links">◀</button>
+            <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Nach unten">▼</button>
+            <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Nach rechts">▶</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="pixel-box footer-note">
+        Hinweis: Alle Beispielsätze und Artikel-Aufgaben sind KI-Vorschläge und sollten vor dem Unterrichtseinsatz fachlich geprüft werden. Dein Fortschritt wird automatisch auf diesem Gerät gespeichert – mit dem Kompass-Code (in der Garderobe) kannst du deinen Stand zusätzlich sichern oder auf einem anderen Gerät weiter spielen.
+      </footer>
+    </main>
+
+    <!-- MODAL 1: Charakter-Erstellung vor Spielbeginn -->
+    <div class="overlay-backdrop hidden" id="charCreateBackdrop" role="dialog" aria-modal="true" aria-labelledby="charCreateTitle">
+      <div class="parchment-modal">
+        <div class="modal-header">
+          <h2 class="modal-title" id="charCreateTitle">🧭 Wähle deine Waldläufer-Figur</h2>
+        </div>
+        <p style="margin: 0; font-size: 0.92rem; color: var(--text-muted);">
+          Wähle deine Figur und deine Start-Hemdfarbe. Weitere Kleidung, Mützen und seltene Begleiter findest du in versteckten Schatztruhen!
+        </p>
+
+        <div class="wardrobe-layout">
+          <div class="preview-box">
+            <canvas id="charPreviewCanvas" width="96" height="96" class="preview-canvas"></canvas>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Vorschau</span>
+          </div>
+          <div class="wardrobe-sections">
+            <div>
+              <span class="wardrobe-group-label">Figur wählen:</span>
+              <div class="pill-row">
+                <button type="button" class="item-pill active" id="chooseFemaleBtn">Eher weiblich</button>
+                <button type="button" class="item-pill" id="chooseMaleBtn">Eher männlich</button>
+              </div>
+            </div>
+            <div>
+              <span class="wardrobe-group-label">Start-Hemdfarbe:</span>
+              <div class="pill-row" id="startShirtPills"></div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary-gold" id="startAdventureBtn" style="width: 100%;">
+          Abenteuer im Nebelwald starten →
+        </button>
+
+        <div class="code-section">
+          <span class="wardrobe-group-label">🔑 Schon einen Kompass-Code?</span>
+          <p class="code-hint">
+            Gib hier deinen Code ein, um exakt mit dem gespielten Stand (Level, Ausrüstung, Leuchtsteine) weiterzumachen.
+          </p>
+          <div class="code-box">
+            <input type="text" id="codeInput" class="code-input" placeholder="z. B. SK-AB2CD-EFGHJ-KLMNP-QR" autocomplete="off" spellcheck="false" maxlength="32" />
+            <button type="button" class="btn-primary-gold" id="loadCodeBtn">Code laden</button>
+          </div>
+          <p class="code-hint" id="codeFeedback" style="margin: 0;"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 2: Wegweiser- & Endboss-Aufgaben -->
+    <div class="overlay-backdrop hidden" id="taskModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+      <div class="parchment-modal">
+        <div class="modal-header">
+          <h2 class="modal-title" id="taskModalTitle">🪵 Wegweiser 1</h2>
+          <button type="button" class="btn-close-modal" id="closeTaskModalBtn">Zurück zum Wald</button>
+        </div>
+
+        <div>
+          <span class="sample-badge" id="taskInstructionBadge">Bestimme die Wortart des fettgedruckten und unterstrichenen Worts:</span>
+        </div>
+
+        <div class="sentence-parchment" id="sentenceBox"></div>
+
+        <div class="choices-grid" id="choicesGrid" role="group" aria-label="Wortart auswählen">
+          <button type="button" class="choice-btn btn-nomen" data-word-type="Nomen">Nomen</button>
+          <button type="button" class="choice-btn btn-verb" data-word-type="Verb">Verb</button>
+          <button type="button" class="choice-btn btn-adjektiv" data-word-type="Adjektiv">Adjektiv</button>
+          <button type="button" class="choice-btn btn-konjunktion" data-word-type="Konjunktion">Konjunktion</button>
+          <button type="button" class="choice-btn btn-praeposition" data-word-type="Präposition">Präposition</button>
+        </div>
+
+        <div class="feedback-box" id="feedbackBox">
+          <span id="feedbackText">Wähle eine der fünf Wortarten aus.</span>
+          <button type="button" class="btn-primary-gold hidden" id="continueForestBtn">Weiter →</button>
+          <button type="button" class="btn-reset hidden" id="restartNowBtn">Neu starten</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 3: Leuchtstein-Zusatzfrage (Artikel) -->
+    <div class="overlay-backdrop hidden" id="stoneModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="stoneModalTitle">
+      <div class="parchment-modal" style="max-width: 500px; text-align: center;">
+        <div class="modal-header" style="justify-content: center;">
+          <h2 class="modal-title" id="stoneModalTitle">✦ Leuchtstein entdeckt!</h2>
+        </div>
+        <p style="margin: 0; font-size: 0.94rem;">
+          Wähle den passenden Artikel für den Platzhalter vor dem Nomen, um den Leuchtstein aufzunehmen:
+        </p>
+        <div class="sentence-parchment" id="stoneNounBox">
+          <span class="article-blank">____</span><span id="stoneNounWord">Lichtung</span>
+        </div>
+        <div class="choices-grid" id="stoneChoicesGrid" style="grid-template-columns: repeat(3, 1fr);">
+          <button type="button" class="choice-btn stone-art-btn" data-art="der">der</button>
+          <button type="button" class="choice-btn stone-art-btn" data-art="die">die</button>
+          <button type="button" class="choice-btn stone-art-btn" data-art="das">das</button>
+        </div>
+        <div class="feedback-box" id="stoneFeedbackBox" style="justify-content: center;">
+          <span id="stoneFeedbackText">Wähle der, die oder das.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 4: Schatztruhen- & Endboss-Belohnung -->
+    <div class="overlay-backdrop hidden" id="rewardModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="rewardModalTitle">
+      <div class="parchment-modal" style="max-width: 520px; text-align: center;">
+        <div class="modal-header" style="justify-content: center;">
+          <h2 class="modal-title" id="rewardModalTitle">📦 Schatztruhe geöffnet!</h2>
+        </div>
+        <div class="sentence-parchment" id="rewardItemTitle" style="font-size: 1.2rem;">Neues Hemd</div>
+        <p id="rewardItemDesc" style="margin: 0; font-size: 0.96rem;"></p>
+        <div style="display: flex; justify-content: center;">
+          <button type="button" class="btn-primary-gold" id="closeRewardBtn">Einstecken & weitergehen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 5: Garderobe & Level-Abschluss -->
+    <div class="overlay-backdrop hidden" id="wardrobeModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="wardrobeModalTitle">
+      <div class="parchment-modal">
+        <div class="modal-header">
+          <h2 class="modal-title" id="wardrobeModalTitle">🎒 Garderobe & Ausrüstung</h2>
+          <button type="button" class="btn-close-modal hidden" id="closeWardrobeXBtn">Schließen</button>
+        </div>
+
+        <p id="wardrobeIntroText" style="margin: 0; font-size: 0.92rem; color: var(--success-text);">
+          Du hast die Waldlichtung erreicht! Passe deine Ausrüstung an und starte das nächste Level.
+        </p>
+
+        <div class="wardrobe-layout">
+          <div class="preview-box">
+            <canvas id="wardrobePreviewCanvas" width="112" height="112" class="preview-canvas"></canvas>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Aktueller Look</span>
+          </div>
+
+          <div class="wardrobe-sections">
+            <div>
+              <span class="wardrobe-group-label">Hemdfarbe:</span>
+              <div class="pill-row" id="wardrobeShirts"></div>
+            </div>
+            <div>
+              <span class="wardrobe-group-label">Mütze (ab 1. Fund):</span>
+              <div class="pill-row" id="wardrobeHats"></div>
+            </div>
+            <div>
+              <span class="wardrobe-group-label">Gürtel:</span>
+              <div class="pill-row" id="wardrobeBelts"></div>
+            </div>
+            <div>
+              <span class="wardrobe-group-label">Handschuhe:</span>
+              <div class="pill-row" id="wardrobeGloves"></div>
+            </div>
+            <div>
+              <span class="wardrobe-group-label">Begleiter:</span>
+              <div class="pill-row" id="wardrobePets"></div>
+            </div>
+            <div id="wardrobeNecklaceGroup" class="hidden">
+              <span class="wardrobe-group-label">Besonderer Schmuck:</span>
+              <div class="pill-row" id="wardrobeNecklace"></div>
+            </div>
+            <div id="wardrobeGlowGroup" class="hidden">
+              <span class="wardrobe-group-label">Leuchtfarbe (ab Leuchtstein-Level 5):</span>
+              <div class="pill-row" id="wardrobeGlows"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-section">
+          <span class="wardrobe-group-label">🧭 Dein Kompass-Code für diesen Stand</span>
+          <p class="code-hint">
+            Schreibe den Code auf oder kopiere ihn. Am Spielstart eingegeben stellt er genau dieses Level, diese Ausrüstung und alle Leuchtsteine wieder her.
+          </p>
+          <div class="code-box">
+            <span class="code-text" id="profileCodeText">…</span>
+            <button type="button" class="btn-wardrobe-top" id="copyCodeBtn">Code kopieren</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary-gold" id="wardrobeContinueBtn" style="width: 100%;">
+          Nächstes Level starten (neue Waldkarte) →
+        </button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* =======================================================================
+           1. SATZPOOL (25 BEISPIELSÄTZE) & ARTIKEL-POOL FÜR LEUCHTSTEINE
+           ======================================================================= */
+const SENTENCE_POOL = [
+  // --- 25x Nomen ---
+  { id: "n1", before: "Beim Fußball rollt der ", target: "Ball", after: " über den Platz.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet einen Gegenstand und wird großgeschrieben." },
+  { id: "n2", before: "Die ganze ", target: "Mannschaft", after: " jubelt nach dem Sieg.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet eine Gruppe von Menschen und wird großgeschrieben." },
+  { id: "n3", before: "Der Stürmer schießt den Ball ins ", target: "Tor", after: ".", correct: "Nomen", hint: "Tipp: Man kann „das“ davor setzen. Das Wort wird großgeschrieben." },
+  { id: "n4", before: "Der ", target: "Trainer", after: " erklärt die neue Übung.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet eine Person und wird großgeschrieben." },
+  { id: "n5", before: "Die Schiedsrichterin hebt die ", target: "Pfeife", after: " an den Mund.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet einen Gegenstand und wird großgeschrieben." },
+  { id: "n6", before: "Das spannende ", target: "Spiel", after: " dauert eine Stunde.", correct: "Nomen", hint: "Tipp: Man kann „das“ davor setzen. Das Wort wird großgeschrieben." },
+  { id: "n7", before: "Die Sieger heben den ", target: "Pokal", after: " in die Luft.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet einen Gegenstand und wird großgeschrieben." },
+  { id: "n8", before: "Für das Spiel gilt eine wichtige ", target: "Regel", after: ".", correct: "Nomen", hint: "Tipp: Man kann „die“ davor setzen. Das Wort wird großgeschrieben." },
+  { id: "n9", before: "Das ", target: "Team", after: " übt jeden Nachmittag zusammen.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet eine Gruppe und wird großgeschrieben." },
+  { id: "n10", before: "Der ", target: "Spieler", after: " passt den Ball zu seiner Freundin.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet eine Person und wird großgeschrieben." },
+  { id: "n11", before: "Die Klasse besucht eine alte ", target: "Burg", after: ".", correct: "Nomen", hint: "Tipp: Man kann „die“ davor setzen. Das Wort wird großgeschrieben." },
+  { id: "n12", before: "Der ", target: "König", after: " begrüßt die Menschen auf dem Markt.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet eine Person und wird großgeschrieben." },
+  { id: "n13", before: "Der Ritter trägt ein schweres ", target: "Schwert", after: ".", correct: "Nomen", hint: "Tipp: Man kann „das“ davor setzen. Das Wort wird großgeschrieben." },
+  { id: "n14", before: "Im Museum hängt eine goldene ", target: "Krone", after: ".", correct: "Nomen", hint: "Tipp: Man kann „die“ davor setzen. Das Wort wird großgeschrieben." },
+  { id: "n15", before: "Wir hören eine spannende ", target: "Geschichte", after: " über eine Reise.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet etwas, das erzählt wird, und wird großgeschrieben." },
+  { id: "n16", before: "Im Wald steht eine hohe ", target: "Eiche", after: ".", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet einen Baum und wird großgeschrieben." },
+  { id: "n17", before: "Ein roter ", target: "Fuchs", after: " läuft über die Wiese.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet ein Tier und wird großgeschrieben." },
+  { id: "n18", before: "Auf dem Ast liegt ein kleines ", target: "Nest", after: ".", correct: "Nomen", hint: "Tipp: Man kann „das“ davor setzen. Das Wort wird großgeschrieben." },
+  { id: "n19", before: "Der ", target: "Fluss", after: " fließt durch das grüne Tal.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet ein Gewässer und wird großgeschrieben." },
+  { id: "n20", before: "Im Frühling wächst eine gelbe ", target: "Blume", after: " am Weg.", correct: "Nomen", hint: "Tipp: Man kann „die“ davor setzen. Das Wort wird großgeschrieben." },
+  { id: "n21", before: "Am ", target: "Bahnhof", after: " warten viele Reisende.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet einen Ort und wird großgeschrieben." },
+  { id: "n22", before: "Auf der Reise trägt Mia einen großen ", target: "Koffer", after: ".", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet einen Gegenstand und wird großgeschrieben." },
+  { id: "n23", before: "Das ", target: "Schiff", after: " fährt langsam aus dem Hafen.", correct: "Nomen", hint: "Tipp: Man kann „das“ davor setzen. Das Wort wird großgeschrieben." },
+  { id: "n24", before: "Der ", target: "Arzt", after: " hilft dem verletzten Wanderer.", correct: "Nomen", hint: "Tipp: Das Wort bezeichnet eine Person und wird großgeschrieben." },
+  { id: "n25", before: "Für die Reparatur braucht Papa ein neues ", target: "Werkzeug", after: ".", correct: "Nomen", hint: "Tipp: Man kann „das“ davor setzen. Das Wort wird großgeschrieben." },
+
+  // --- 25x Verb ---
+  { id: "v1", before: "Der Torwart ", target: "fängt", after: " den Ball mit beiden Händen.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was der Torwart tut." },
+  { id: "v2", before: "Die Spieler ", target: "trainieren", after: " zweimal in der Woche.", correct: "Verb", hint: "Tipp: Das Wort beschreibt eine Handlung." },
+  { id: "v3", before: "Mia ", target: "wirft", after: " den Ball weit über das Feld.", correct: "Verb", hint: "Tipp: Das Wort zeigt, was Mia macht." },
+  { id: "v4", before: "Der Läufer ", target: "springt", after: " über eine kleine Hürde.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was der Läufer tut." },
+  { id: "v5", before: "Unser Team ", target: "gewinnt", after: " das spannende Spiel.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was mit dem Team geschieht." },
+  { id: "v6", before: "Der König ", target: "regiert", after: " das Land schon viele Jahre.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was der König tut." },
+  { id: "v7", before: "Die Ritter ", target: "reiten", after: " durch das große Tor.", correct: "Verb", hint: "Tipp: Das Wort beschreibt eine Handlung." },
+  { id: "v8", before: "Der Forscher ", target: "entdeckt", after: " eine alte Münze im Boden.", correct: "Verb", hint: "Tipp: Das Wort zeigt, was der Forscher tut." },
+  { id: "v9", before: "Die Kinder ", target: "bauen", after: " eine kleine Burg aus Sand.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was die Kinder machen." },
+  { id: "v10", before: "Der Geschichtenerzähler ", target: "berichtet", after: " von einer Reise durch die Zeit.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was der Erzähler tut." },
+  { id: "v11", before: "Die Vögel ", target: "singen", after: " am frühen Morgen.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was die Vögel machen." },
+  { id: "v12", before: "Im Herbst ", target: "fallen", after: " bunte Blätter von den Bäumen.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was mit den Blättern geschieht." },
+  { id: "v13", before: "Der Fuchs ", target: "schleicht", after: " leise durch das hohe Gras.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, wie sich der Fuchs bewegt." },
+  { id: "v14", before: "Nach dem Regen ", target: "wächst", after: " neues Gras auf der Wiese.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was das Gras tut." },
+  { id: "v15", before: "Die Biene ", target: "sammelt", after: " Nektar von den Blumen.", correct: "Verb", hint: "Tipp: Das Wort zeigt, was die Biene macht." },
+  { id: "v16", before: "Der Zug ", target: "hält", after: " am nächsten Bahnhof.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was der Zug tut." },
+  { id: "v17", before: "Wir ", target: "reisen", after: " im Sommer mit dem Zug ans Meer.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was wir machen." },
+  { id: "v18", before: "Der Bus ", target: "fährt", after: " pünktlich zur Schule.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was der Bus tut." },
+  { id: "v19", before: "Die Kinder ", target: "wandern", after: " gemeinsam auf den Berg.", correct: "Verb", hint: "Tipp: Das Wort beschreibt eine Bewegung." },
+  { id: "v20", before: "Der Kapitän ", target: "steuert", after: " das Schiff in den Hafen.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was der Kapitän tut." },
+  { id: "v21", before: "Die Bäckerin ", target: "backt", after: " frisches Brot für den Morgen.", correct: "Verb", hint: "Tipp: Das Wort zeigt, was die Bäckerin macht." },
+  { id: "v22", before: "Der Mechaniker ", target: "repariert", after: " das kaputte Fahrrad.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was der Mechaniker tut." },
+  { id: "v23", before: "Meine Schwester ", target: "arbeitet", after: " in einem kleinen Büro.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was meine Schwester macht." },
+  { id: "v24", before: "Der Lehrer ", target: "erklärt", after: " die Aufgabe an der Tafel.", correct: "Verb", hint: "Tipp: Das Wort zeigt, was der Lehrer tut." },
+  { id: "v25", before: "Wir ", target: "lesen", after: " ein Buch über ferne Länder.", correct: "Verb", hint: "Tipp: Das Wort beschreibt, was wir machen." },
+
+  // --- 25x Adjektiv ---
+  { id: "a1", before: "Der ", target: "schnelle", after: " Läufer überholt alle anderen.", correct: "Adjektiv", hint: "Tipp: Wie ist der Läufer? Das Wort beschreibt ihn genauer." },
+  { id: "a2", before: "Die Spieler tragen ", target: "blaue", after: " Trikots.", correct: "Adjektiv", hint: "Tipp: Welche Farbe haben die Trikots? Das Wort beschreibt sie." },
+  { id: "a3", before: "Der Ball rollt über das ", target: "nasse", after: " Gras.", correct: "Adjektiv", hint: "Tipp: Wie ist das Gras? Das Wort beschreibt das Nomen genauer." },
+  { id: "a4", before: "Nach dem Spiel sind die Kinder ", target: "müde", after: ".", correct: "Adjektiv", hint: "Tipp: Wie fühlen sich die Kinder? Das Wort beschreibt sie." },
+  { id: "a5", before: "Der Torwart hält den ", target: "harten", after: " Schuss.", correct: "Adjektiv", hint: "Tipp: Wie ist der Schuss? Das Wort beschreibt ihn genauer." },
+  { id: "a6", before: "Der König trägt einen ", target: "schweren", after: " Mantel.", correct: "Adjektiv", hint: "Tipp: Wie ist der Mantel? Das Wort beschreibt ihn genauer." },
+  { id: "a7", before: "Die Ritter gehen durch ein ", target: "altes", after: " Tor.", correct: "Adjektiv", hint: "Tipp: Wie ist das Tor? Das Wort beschreibt das Nomen genauer." },
+  { id: "a8", before: "Im Museum sehen wir eine ", target: "goldene", after: " Krone.", correct: "Adjektiv", hint: "Tipp: Wie sieht die Krone aus? Das Wort beschreibt sie." },
+  { id: "a9", before: "Der ", target: "mutige", after: " Ritter rettet das Pferd.", correct: "Adjektiv", hint: "Tipp: Wie ist der Ritter? Das Wort beschreibt seine Eigenschaft." },
+  { id: "a10", before: "Die Kinder hören eine ", target: "spannende", after: " Geschichte.", correct: "Adjektiv", hint: "Tipp: Wie ist die Geschichte? Das Wort beschreibt sie genauer." },
+  { id: "a11", before: "Ein ", target: "kleiner", after: " Vogel sitzt auf dem Ast.", correct: "Adjektiv", hint: "Tipp: Wie groß ist der Vogel? Das Wort beschreibt ihn." },
+  { id: "a12", before: "Im Wald steht ein ", target: "hoher", after: " Baum.", correct: "Adjektiv", hint: "Tipp: Wie ist der Baum? Das Wort beschreibt das Nomen genauer." },
+  { id: "a13", before: "Wir entdecken einen ", target: "roten", after: " Fuchs im Gebüsch.", correct: "Adjektiv", hint: "Tipp: Welche Farbe hat der Fuchs? Das Wort beschreibt ihn." },
+  { id: "a14", before: "Die Kinder laufen über eine ", target: "grüne", after: " Wiese.", correct: "Adjektiv", hint: "Tipp: Welche Farbe hat die Wiese? Das Wort beschreibt sie." },
+  { id: "a15", before: "Im Nest liegen drei ", target: "winzige", after: " Eier.", correct: "Adjektiv", hint: "Tipp: Wie groß sind die Eier? Das Wort beschreibt sie." },
+  { id: "a16", before: "Am Bahnhof wartet ein ", target: "freundlicher", after: " Schaffner.", correct: "Adjektiv", hint: "Tipp: Wie ist der Schaffner? Das Wort beschreibt ihn." },
+  { id: "a17", before: "Die Reisenden steigen in einen ", target: "vollen", after: " Zug.", correct: "Adjektiv", hint: "Tipp: Wie ist der Zug? Das Wort beschreibt ihn genauer." },
+  { id: "a18", before: "Wir sehen das ", target: "weite", after: " Meer vom Strand aus.", correct: "Adjektiv", hint: "Tipp: Wie ist das Meer? Das Wort beschreibt es genauer." },
+  { id: "a19", before: "Die Familie packt eine ", target: "warme", after: " Decke ein.", correct: "Adjektiv", hint: "Tipp: Wie ist die Decke? Das Wort beschreibt sie." },
+  { id: "a20", before: "Der Wanderweg führt durch einen ", target: "dichten", after: " Wald.", correct: "Adjektiv", hint: "Tipp: Wie ist der Wald? Das Wort beschreibt ihn genauer." },
+  { id: "a21", before: "Die Bäckerin trägt eine ", target: "weiße", after: " Schürze.", correct: "Adjektiv", hint: "Tipp: Welche Farbe hat die Schürze? Das Wort beschreibt sie." },
+  { id: "a22", before: "Der Mechaniker benutzt einen ", target: "neuen", after: " Schraubenschlüssel.", correct: "Adjektiv", hint: "Tipp: Wie ist der Schraubenschlüssel? Das Wort beschreibt ihn." },
+  { id: "a23", before: "Die ", target: "fleißige", after: " Schülerin löst die Aufgabe.", correct: "Adjektiv", hint: "Tipp: Wie ist die Schülerin? Das Wort beschreibt ihre Eigenschaft." },
+  { id: "a24", before: "Auf dem Tisch liegt ein ", target: "dickes", after: " Buch.", correct: "Adjektiv", hint: "Tipp: Wie ist das Buch? Das Wort beschreibt es genauer." },
+  { id: "a25", before: "Die Klasse besucht ein ", target: "interessantes", after: " Museum.", correct: "Adjektiv", hint: "Tipp: Wie ist das Museum? Das Wort beschreibt es genauer." },
+
+  // --- 25x Konjunktion ---
+  { id: "k1", before: "Wir spielen weiter, ", target: "obwohl", after: " es leicht regnet.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet zwei Teilsätze miteinander." },
+  { id: "k2", before: "Mia trainiert fleißig, ", target: "weil", after: " sie das Spiel gewinnen möchte.", correct: "Konjunktion", hint: "Tipp: Das Bindewort leitet einen Nebensatz ein." },
+  { id: "k3", before: "Der Trainer pfeift, ", target: "damit", after: " alle Spieler zuhören.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet die beiden Teilsätze." },
+  { id: "k4", before: "Wir jubeln, ", target: "wenn", after: " unser Team ein Tor schießt.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet die Teilsätze und zeigt eine Bedingung an." },
+  { id: "k5", before: "Der Spieler läuft schnell, ", target: "aber", after: " der Ball ist schneller.", correct: "Konjunktion", hint: "Tipp: Das Bindewort verbindet zwei Satzteile." },
+  { id: "k6", before: "Der König bleibt im Schloss, ", target: "denn", after: " draußen tobt ein Sturm.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet zwei Hauptsätze und nennt einen Grund." },
+  { id: "k7", before: "Wir lesen ein Buch ", target: "und", after: " lernen etwas über Ritter.", correct: "Konjunktion", hint: "Tipp: Das Bindewort verbindet Wörter oder Satzteile." },
+  { id: "k8", before: "Die Ritter reisen zu Pferd ", target: "oder", after: " mit dem Wagen.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet zwei Möglichkeiten." },
+  { id: "k9", before: "Der Wächter öffnet das Tor, ", target: "sobald", after: " die Gäste ankommen.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet die Teilsätze und zeigt einen Zeitpunkt an." },
+  { id: "k10", before: "Die Kinder warten, ", target: "bis", after: " die Führung beginnt.", correct: "Konjunktion", hint: "Tipp: Das Wort leitet einen Nebensatz ein." },
+  { id: "k11", before: "Wir gehen nach Hause, ", target: "bevor", after: " es dunkel wird.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet die Teilsätze und zeigt die Reihenfolge an." },
+  { id: "k12", before: "Der Ritter ruht sich aus, ", target: "nachdem", after: " er lange geritten ist.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet die Teilsätze und zeigt die Reihenfolge an." },
+  { id: "k13", before: "Die Kinder hören zu, ", target: "während", after: " die Lehrerin erzählt.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet zwei Teilsätze." },
+  { id: "k14", before: "Der König glaubt, ", target: "dass", after: " der Bote die Wahrheit sagt.", correct: "Konjunktion", hint: "Tipp: Das Wort leitet einen Nebensatz ein." },
+  { id: "k15", before: "Der Drache schläft, ", target: "obwohl", after: " draußen laute Musik spielt.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet zwei Teilsätze." },
+  { id: "k16", before: "Wir gehen leise, ", target: "weil", after: " die Tiere nicht erschrecken sollen.", correct: "Konjunktion", hint: "Tipp: Das Wort leitet einen Nebensatz mit einem Grund ein." },
+  { id: "k17", before: "Die Blume wächst, ", target: "wenn", after: " sie genug Wasser bekommt.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet zwei Teilsätze." },
+  { id: "k18", before: "Der Wald ist still, ", target: "aber", after: " die Vögel singen laut.", correct: "Konjunktion", hint: "Tipp: Das Bindewort verbindet zwei Gegensätze." },
+  { id: "k19", before: "Wir bleiben auf dem Weg, ", target: "damit", after: " wir uns nicht verirren.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet die Teilsätze und nennt ein Ziel." },
+  { id: "k20", before: "Der Fluss steigt, ", target: "wenn", after: " es lange regnet.", correct: "Konjunktion", hint: "Tipp: Das Wort leitet einen Nebensatz ein." },
+  { id: "k21", before: "Die Familie fährt mit dem Zug, ", target: "weil", after: " das Auto in der Werkstatt ist.", correct: "Konjunktion", hint: "Tipp: Das Bindewort leitet einen Nebensatz mit einem Grund ein." },
+  { id: "k22", before: "Wir können ans Meer fahren ", target: "oder", after: " in den Bergen wandern.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet zwei Möglichkeiten." },
+  { id: "k23", before: "Der Zug fährt los, ", target: "sobald", after: " alle Reisenden eingestiegen sind.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet die Teilsätze und zeigt einen Zeitpunkt an." },
+  { id: "k24", before: "Die Bäckerin arbeitet weiter, ", target: "obwohl", after: " sie schon müde ist.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet zwei Teilsätze." },
+  { id: "k25", before: "Wir packen unsere Sachen, ", target: "bevor", after: " der Bus kommt.", correct: "Konjunktion", hint: "Tipp: Das Wort verbindet die Teilsätze und zeigt die Reihenfolge an." },
+
+  // --- 25x Präposition ---
+  { id: "p1", before: "Der Ball rollt ", target: "unter", after: " die Bank.", correct: "Präposition", hint: "Tipp: Das Wort steht vor einer Wortgruppe und zeigt einen Ort oder eine Richtung an." },
+  { id: "p2", before: "Die Spieler laufen ", target: "über", after: " das Feld.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, wo entlang die Spieler laufen." },
+  { id: "p3", before: "Der Torwart steht ", target: "vor", after: " dem Tor.", correct: "Präposition", hint: "Tipp: Das Wort zeigt den Ort des Torwarts an." },
+  { id: "p4", before: "Nach dem Spiel gehen wir ", target: "in", after: " die Umkleidekabine.", correct: "Präposition", hint: "Tipp: Das Wort zeigt die Richtung an." },
+  { id: "p5", before: "Der Trainer wartet ", target: "neben", after: " der Mannschaft.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, wo der Trainer wartet." },
+  { id: "p6", before: "Der Ritter reitet ", target: "durch", after: " das große Stadttor.", correct: "Präposition", hint: "Tipp: Das Wort beschreibt den Weg des Ritters." },
+  { id: "p7", before: "Die Krone liegt ", target: "auf", after: " dem Tisch.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, wo die Krone liegt." },
+  { id: "p8", before: "Der König sitzt ", target: "an", after: " einem langen Tisch.", correct: "Präposition", hint: "Tipp: Das Wort zeigt den Ort des Königs an." },
+  { id: "p9", before: "Die Kinder gehen ", target: "zu", after: " der alten Burg.", correct: "Präposition", hint: "Tipp: Das Wort zeigt die Richtung an." },
+  { id: "p10", before: "Der Ritter versteckt sich ", target: "hinter", after: " einem großen Baum.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, wo sich der Ritter versteckt." },
+  { id: "p11", before: "Ein Vogel fliegt ", target: "über", after: " den Wald.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, wo der Vogel fliegt." },
+  { id: "p12", before: "Die Kinder laufen ", target: "durch", after: " das hohe Gras.", correct: "Präposition", hint: "Tipp: Das Wort beschreibt den Weg der Kinder." },
+  { id: "p13", before: "Ein Frosch sitzt ", target: "auf", after: " einem großen Stein.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, wo der Frosch sitzt." },
+  { id: "p14", before: "Der Fuchs läuft ", target: "zwischen", after: " den Bäumen hindurch.", correct: "Präposition", hint: "Tipp: Das Wort zeigt den Ort des Fuchses an." },
+  { id: "p15", before: "Wir gehen ", target: "gegen", after: " den Wind.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, in welche Richtung wir gehen." },
+  { id: "p16", before: "Der Zug fährt ", target: "nach", after: " Berlin.", correct: "Präposition", hint: "Tipp: Das Wort zeigt das Reiseziel an." },
+  { id: "p17", before: "Die Reisenden warten ", target: "auf", after: " den Zug.", correct: "Präposition", hint: "Tipp: Das Wort steht vor der Wortgruppe „den Zug“." },
+  { id: "p18", before: "Das Schiff fährt ", target: "durch", after: " den Hafen.", correct: "Präposition", hint: "Tipp: Das Wort beschreibt den Weg des Schiffes." },
+  { id: "p19", before: "Wir fahren ", target: "mit", after: " dem Bus zum Bahnhof.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, womit wir fahren." },
+  { id: "p20", before: "Der Koffer steht ", target: "neben", after: " dem Fenster.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, wo der Koffer steht." },
+  { id: "p21", before: "Die Bäckerin beginnt ihre Arbeit ", target: "um", after: " sechs Uhr.", correct: "Präposition", hint: "Tipp: Das Wort steht vor einer Zeitangabe." },
+  { id: "p22", before: "Der Mechaniker arbeitet ", target: "an", after: " dem Fahrrad.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, womit der Mechaniker beschäftigt ist." },
+  { id: "p23", before: "Das Werkzeug liegt ", target: "in", after: " der Kiste.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, wo das Werkzeug liegt." },
+  { id: "p24", before: "Die Schülerin geht ", target: "ohne", after: " ihren Rucksack zur Schule.", correct: "Präposition", hint: "Tipp: Das Wort steht vor „ihren Rucksack“ und beschreibt, was fehlt." },
+  { id: "p25", before: "Der Lehrer schreibt die Aufgabe ", target: "an", after: " die Tafel.", correct: "Präposition", hint: "Tipp: Das Wort zeigt, wohin der Lehrer schreibt." }
+];
+
+const ARTICLE_POOL = [
+  { noun: "Ball", article: "der" },
+  { noun: "Mannschaft", article: "die" },
+  { noun: "Tor", article: "das" },
+  { noun: "Trainer", article: "der" },
+  { noun: "Pfeife", article: "die" },
+  { noun: "Spiel", article: "das" },
+  { noun: "Pokal", article: "der" },
+  { noun: "Regel", article: "die" },
+  { noun: "Team", article: "das" },
+  { noun: "Spieler", article: "der" },
+
+  { noun: "Schule", article: "die" },
+  { noun: "Heft", article: "das" },
+  { noun: "Stift", article: "der" },
+  { noun: "Tafel", article: "die" },
+  { noun: "Buch", article: "das" },
+  { noun: "Lehrer", article: "der" },
+  { noun: "Klasse", article: "die" },
+  { noun: "Lineal", article: "das" },
+  { noun: "Ranzen", article: "der" },
+  { noun: "Pause", article: "die" },
+
+  { noun: "König", article: "der" },
+  { noun: "Burg", article: "die" },
+  { noun: "Schloss", article: "das" },
+  { noun: "Ritter", article: "der" },
+  { noun: "Krone", article: "die" },
+  { noun: "Schwert", article: "das" },
+  { noun: "Drache", article: "der" },
+  { noun: "Geschichte", article: "die" },
+  { noun: "Denkmal", article: "das" },
+  { noun: "Kaiser", article: "der" },
+
+  { noun: "Wald", article: "der" },
+  { noun: "Blume", article: "die" },
+  { noun: "Blatt", article: "das" },
+  { noun: "Baum", article: "der" },
+  { noun: "Wiese", article: "die" },
+  { noun: "Tier", article: "das" },
+  { noun: "Fuchs", article: "der" },
+  { noun: "Eiche", article: "die" },
+  { noun: "Nest", article: "das" },
+  { noun: "Fluss", article: "der" },
+
+  { noun: "Zug", article: "der" },
+  { noun: "Reise", article: "die" },
+  { noun: "Flugzeug", article: "das" },
+  { noun: "Bahnhof", article: "der" },
+  { noun: "Karte", article: "die" },
+  { noun: "Ticket", article: "das" },
+  { noun: "Koffer", article: "der" },
+  { noun: "Insel", article: "die" },
+  { noun: "Schiff", article: "das" },
+  { noun: "Hafen", article: "der" },
+
+  { noun: "Beruf", article: "der" },
+  { noun: "Arbeit", article: "die" },
+  { noun: "Büro", article: "das" },
+  { noun: "Arzt", article: "der" },
+  { noun: "Bäckerin", article: "die" },
+  { noun: "Werkzeug", article: "das" },
+  { noun: "Computer", article: "der" },
+  { noun: "Firma", article: "die" },
+  { noun: "Telefon", article: "das" },
+  { noun: "Kollege", article: "der" },
+
+  { noun: "Berg", article: "der" },
+  { noun: "Höhle", article: "die" },
+  { noun: "Feuer", article: "das" },
+  { noun: "Schlüssel", article: "der" },
+  { noun: "Taschenlampe", article: "die" },
+  { noun: "Zelt", article: "das" },
+  { noun: "Kompass", article: "der" },
+  { noun: "Spur", article: "die" },
+  { noun: "Abenteuer", article: "das" },
+  { noun: "Weg", article: "der" },
+
+  { noun: "Regen", article: "der" },
+  { noun: "Wolke", article: "die" },
+  { noun: "Wetter", article: "das" },
+  { noun: "Wind", article: "der" },
+  { noun: "Sonne", article: "die" },
+  { noun: "Meer", article: "das" },
+  { noun: "Strand", article: "der" },
+  { noun: "Wurzel", article: "die" },
+  { noun: "Wasser", article: "das" },
+  { noun: "Stein", article: "der" },
+
+  { noun: "Morgen", article: "der" },
+  { noun: "Nacht", article: "die" },
+  { noun: "Licht", article: "das" },
+  { noun: "Mond", article: "der" },
+  { noun: "Erde", article: "die" },
+  { noun: "Land", article: "das" },
+  { noun: "See", article: "der" },
+  { noun: "Brücke", article: "die" },
+  { noun: "Fahrrad", article: "das" },
+  { noun: "Bus", article: "der" },
+
+  { noun: "Fahrer", article: "der" },
+  { noun: "Haltestelle", article: "die" },
+  { noun: "Gepäck", article: "das" },
+  { noun: "Brief", article: "der" },
+  { noun: "Nachricht", article: "die" },
+  { noun: "Bild", article: "das" },
+  { noun: "Garten", article: "der" },
+  { noun: "Straßenkarte", article: "die" },
+  { noun: "Schulkind", article: "das" },
+  { noun: "Stern", article: "der" }
+];
+
+        /* =======================================================================
+           2. AUSRÜSTUNGS- & BEGLEITER-OPTIONEN
+           ======================================================================= */
+        const SHIRT_COLORS = [
+          { id: "forest", name: "Waldgrün", hex: "#2b7a5b" },
+          { id: "royal", name: "Königsblau", hex: "#2b6cb0" },
+          { id: "crimson", name: "Karmesinrot", hex: "#9b2c2c" },
+          { id: "amber", name: "Ockergelb", hex: "#b7791f" },
+          { id: "plum", name: "Beerenlila", hex: "#553c9a" },
+          { id: "slate", name: "Schiefergrau", hex: "#4a5568" }
+        ];
+
+        const HAT_COLORS = [
+          { id: "none", name: "Keine Mütze", hex: null },
+          { id: "forest", name: "Waldläufer-Grün", hex: "#23634a" },
+          { id: "brown", name: "Lederbraun", hex: "#6b4226" },
+          { id: "navy", name: "Nachtblau", hex: "#1e3a5f" },
+          { id: "ruby", name: "Rubinrot", hex: "#822727" },
+          { id: "gold", name: "Sonnengold", hex: "#b7791f" }
+        ];
+
+        const BELT_COLORS = [
+          { id: "gold", name: "Goldborte", hex: "#e8ba58" },
+          { id: "leather", name: "Dunkelbraun", hex: "#5a3210" },
+          { id: "black", name: "Kohleschwarz", hex: "#1a202c" },
+          { id: "silver", name: "Silbergürtel", hex: "#cbd5e1" },
+          { id: "crimson", name: "Roter Gürtel", hex: "#9b2c2c" }
+        ];
+
+        const GLOVE_COLORS = [
+          { id: "none", name: "Keine", hex: null },
+          { id: "tan", name: "Wildleder", hex: "#9c6b3b" },
+          { id: "dark", name: "Nachtschwarz", hex: "#2d3748" },
+          { id: "emerald", name: "Moosgrün", hex: "#23634a" },
+          { id: "gold", name: "Goldborte", hex: "#e8ba58" }
+        ];
+
+        const PET_TYPES = [
+          { id: "none", name: "Kein Begleiter" },
+          { id: "dog_brown", name: "Brauner Waldhund" },
+          { id: "dog_spotted", name: "Gefleckter Hofhund" },
+          { id: "cat_black", name: "Schwarze Waldkatze" },
+          { id: "cat_ginger", name: "Rote Tigerkatze" },
+          { id: "wolf_silver", name: "Silberner Nebelwolf" }
+        ];
+
+        const GLOW_OPTIONS = [
+          { id: "auto", name: "Automatisch (Wechsel)", rgb: null },
+          { id: "gold", name: "Goldgelb", rgb: [255, 224, 102] },
+          { id: "emerald", name: "Smaragdgrün", rgb: [72, 199, 133] },
+          { id: "ice", name: "Eisblau", rgb: [110, 225, 255] },
+          { id: "violet", name: "Mystisches Violett", rgb: [192, 132, 252] },
+          { id: "ruby", name: "Rubinrot", rgb: [242, 109, 120] },
+          { id: "amber", name: "Warmes Bernstein", rgb: [251, 146, 60] }
+        ];
+
+        /* =======================================================================
+           3. SPIELZUSTAND & PROZEDURALER KARTENGENERATOR (34x26 MIT VERTIKAL-PFADEN)
+           ======================================================================= */
+        const MAP_COLS = 34;
+        const MAP_ROWS = 26;
+        const VIEW_COLS = 16;
+        const VIEW_ROWS = 10;
+        const STORAGE_KEY = "schatten_kompass_retro_v6";
+
+        function shuffleArray(list) {
+          const arr = list.slice();
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const temp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = temp;
+          }
+          return arr;
+        }
+
+        function generateRunTasks() {
+          const categories = ["Nomen", "Verb", "Adjektiv", "Konjunktion", "Präposition"];
+          const selected = categories.map((cat) => {
+            const matching = SENTENCE_POOL.filter((item) => item.correct === cat);
+            return matching[Math.floor(Math.random() * matching.length)];
+          });
+          const shuffled = shuffleArray(selected);
+          return shuffled.map((item, idx) => ({
+            signId: idx + 1,
+            poolId: item.id,
+            before: item.before,
+            target: item.target,
+            after: item.after,
+            correct: item.correct,
+            hint: item.hint
+          }));
+        }
+
+        function generateBossTasks() {
+          return shuffleArray(SENTENCE_POOL).slice(0, 3);
+        }
+
+        const defaultProfile = {
+          initialized: false,
+          bodyType: "f",
+          level: 1,
+          lightStones: 0,
+          equipped: {
+            shirt: "forest",
+            hat: "none",
+            belt: "gold",
+            gloves: "none",
+            pet: "none",
+            necklace: false,
+            glowColor: "auto"
+          },
+          unlocked: {
+            shirts: ["forest"],
+            hats: ["none"],
+            belts: ["gold"],
+            gloves: ["none"],
+            pets: ["none"],
+            necklace: false
+          }
+        };
+
+        let profile = loadProfile();
+
+        function loadProfile() {
+          try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return JSON.parse(JSON.stringify(defaultProfile));
+            const parsed = JSON.parse(raw);
+            return {
+              ...JSON.parse(JSON.stringify(defaultProfile)),
+              ...parsed,
+              equipped: { ...defaultProfile.equipped, ...(parsed.equipped || {}) },
+              unlocked: { ...defaultProfile.unlocked, ...(parsed.unlocked || {}) }
+            };
+          } catch (e) {
+            return JSON.parse(JSON.stringify(defaultProfile));
+          }
+        }
+
+        function saveProfile() {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+          } catch (e) {}
+        }
+
+        /* =======================================================================
+           3a. KOMPASS-CODE: SPIELSTAND KODIEREN & WIEDERHERSTELLEN
+           Der Code packt Level, Leuchtsteine, Figur, angelegte Ausrüstung und
+           alle freigeschalteten Gegenstände in einen kurzen, lesbaren Code.
+           ======================================================================= */
+        const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 Zeichen, ohne 0/O/1/I
+
+        function findIndexById(list, id) {
+          const idx = list.findIndex((item) => item.id === id);
+          return idx >= 0 ? idx : 0;
+        }
+
+        function encodeProfileCode(p) {
+          let v = 0n;
+          const eq = p.equipped || defaultProfile.equipped;
+          const un = p.unlocked || defaultProfile.unlocked;
+
+          function put(value, shift, bits) {
+            const mask = (1n << BigInt(bits)) - 1n;
+            v |= (BigInt(Math.max(0, Math.min(Number(value), Number(mask)))) & mask) << BigInt(shift);
+          }
+
+          // Angelegte Ausrüstung (Indizes der Options-Listen)
+          put(findIndexById(SHIRT_COLORS, eq.shirt), 0, 6);
+          put(findIndexById(HAT_COLORS, eq.hat), 6, 6);
+          put(findIndexById(BELT_COLORS, eq.belt), 12, 3);
+          put(findIndexById(GLOVE_COLORS, eq.gloves), 15, 3);
+          put(findIndexById(PET_TYPES, eq.pet), 18, 3);
+          put(findIndexById(GLOW_OPTIONS, eq.glowColor), 21, 3);
+          put(eq.necklace ? 1 : 0, 24, 1);
+          put(p.bodyType === "m" ? 0 : 1, 25, 1);
+
+          // Freigeschaltete Gegenstände (Bitmasken über die Options-Listen)
+          const maskOf = (list, ids) =>
+            list.reduce((acc, item, i) => (ids.includes(item.id) ? acc | (1 << i) : acc), 0);
+          put(maskOf(SHIRT_COLORS, un.shirts || []), 26, 6);
+          put(maskOf(HAT_COLORS, un.hats || []) | 1, 32, 6); // "Keine Mütze" ist immer freigeschaltet
+          put(maskOf(BELT_COLORS, un.belts || []), 38, 5);
+          put(maskOf(GLOVE_COLORS, un.gloves || []) | 1, 43, 5); // "Keine" ist immer freigeschaltet
+          put(maskOf(PET_TYPES, un.pets || []) | 1, 48, 6); // "Kein Begleiter" ist immer freigeschaltet
+          put(un.necklace ? 1 : 0, 54, 1);
+
+          put(Math.min(255, Math.max(0, p.lightStones || 0)), 55, 8);
+          put(Math.min(200, Math.max(1, p.level || 1)), 63, 8);
+
+          // In Base32-Zeichen umwandeln (71 Bit => 15 Zeichen)
+          let body = "";
+          let n = v;
+          for (let i = 0; i < 15; i++) {
+            body = CODE_ALPHABET[Number(n % 32n)] + body;
+            n /= 32n;
+          }
+
+          // Prüfsumme anhängen, damit Tippfehler erkannt werden
+          let sum = 0;
+          for (const ch of body) sum += CODE_ALPHABET.indexOf(ch);
+          const full = body + CODE_ALPHABET[sum % 32];
+
+          return "SK-" + (full.slice(0, 4) + "-" + full.slice(4, 8) + "-" + full.slice(8, 12) + "-" + full.slice(12)).toUpperCase();
+        }
+
+        function decodeProfileCode(raw) {
+          let s = String(raw || "").toUpperCase().replace(/\s+/g, "");
+          if (s.startsWith("SK-")) s = s.slice(3);
+          else if (s.startsWith("SK")) s = s.slice(2);
+          s = s.replace(/-/g, "");
+
+          if (s.length !== 16) return null;
+          for (const ch of s) {
+            if (!CODE_ALPHABET.includes(ch)) return null;
+          }
+
+          const body = s.slice(0, 15);
+          const chk = s[15];
+
+          let sum = 0;
+          for (const ch of body) sum += CODE_ALPHABET.indexOf(ch);
+          if (CODE_ALPHABET[sum % 32] !== chk) return null;
+
+          let v = 0n;
+          for (const ch of body) v = v * 32n + BigInt(CODE_ALPHABET.indexOf(ch));
+          if (v >> 71n !== 0n) return null;
+
+          function take(shift, bits) {
+            return Number((v >> BigInt(shift)) & ((1n << BigInt(bits)) - 1n));
+          }
+
+          const shirtI = take(0, 6);
+          const hatI = take(6, 6);
+          const beltI = take(12, 3);
+          const gloveI = take(15, 3);
+          const petI = take(18, 3);
+          const glowI = take(21, 3);
+          const necklace = take(24, 1) === 1;
+          const isFemale = take(25, 1) === 1;
+          const mShirt = take(26, 6);
+          const mHat = take(32, 6);
+          const mBelt = take(38, 5);
+          const mGlove = take(43, 5);
+          const mPet = take(48, 6);
+          const uNecklace = take(54, 1) === 1;
+          const stones = take(55, 8);
+          const level = take(63, 8);
+
+          if (
+            shirtI >= SHIRT_COLORS.length ||
+            hatI >= HAT_COLORS.length ||
+            beltI >= BELT_COLORS.length ||
+            gloveI >= GLOVE_COLORS.length ||
+            petI >= PET_TYPES.length ||
+            glowI >= GLOW_OPTIONS.length ||
+            level < 1 ||
+            level > 200
+          ) {
+            return null;
+          }
+
+          const idsOf = (list, mask) => list.filter((_, i) => mask & (1 << i)).map((c) => c.id);
+          const sortIds = (list, ids) => list.filter((c) => ids.includes(c.id)).map((c) => c.id);
+
+          const shirts = idsOf(SHIRT_COLORS, mShirt);
+          const hats = idsOf(HAT_COLORS, mHat | 1);
+          const belts = idsOf(BELT_COLORS, mBelt);
+          const gloves = idsOf(GLOVE_COLORS, mGlove | 1);
+          const pets = idsOf(PET_TYPES, mPet | 1);
+
+          const newProfile = JSON.parse(JSON.stringify(defaultProfile));
+
+          newProfile.initialized = true;
+          newProfile.bodyType = isFemale ? "f" : "m";
+          newProfile.level = level;
+          newProfile.lightStones = stones;
+          newProfile.equipped = {
+            shirt: SHIRT_COLORS[shirtI].id,
+            hat: HAT_COLORS[hatI].id,
+            belt: BELT_COLORS[beltI].id,
+            gloves: GLOVE_COLORS[gloveI].id,
+            pet: PET_TYPES[petI].id,
+            necklace: necklace,
+            glowColor: GLOW_OPTIONS[glowI].id
+          };
+          newProfile.unlocked = {
+            shirts: sortIds(SHIRT_COLORS, shirts),
+            hats: sortIds(HAT_COLORS, hats),
+            belts: sortIds(BELT_COLORS, belts),
+            gloves: sortIds(GLOVE_COLORS, gloves),
+            pets: sortIds(PET_TYPES, pets),
+            necklace: uNecklace
+          };
+
+          // Angelegte Gegenstände sind immer auch freigeschaltet
+          if (!newProfile.unlocked.shirts.includes(newProfile.equipped.shirt)) {
+            newProfile.unlocked.shirts = sortIds(SHIRT_COLORS, [...newProfile.unlocked.shirts, newProfile.equipped.shirt]);
+          }
+          if (!newProfile.unlocked.hats.includes(newProfile.equipped.hat)) {
+            newProfile.unlocked.hats = sortIds(HAT_COLORS, [...newProfile.unlocked.hats, newProfile.equipped.hat]);
+          }
+          if (!newProfile.unlocked.belts.includes(newProfile.equipped.belt)) {
+            newProfile.unlocked.belts = sortIds(BELT_COLORS, [...newProfile.unlocked.belts, newProfile.equipped.belt]);
+          }
+          if (!newProfile.unlocked.gloves.includes(newProfile.equipped.gloves)) {
+            newProfile.unlocked.gloves = sortIds(GLOVE_COLORS, [...newProfile.unlocked.gloves, newProfile.equipped.gloves]);
+          }
+          if (!newProfile.unlocked.pets.includes(newProfile.equipped.pet)) {
+            newProfile.unlocked.pets = sortIds(PET_TYPES, [...newProfile.unlocked.pets, newProfile.equipped.pet]);
+          }
+          if (newProfile.equipped.necklace) newProfile.unlocked.necklace = true;
+
+          return newProfile;
+        }
+
+        // Dynamische Kartendaten pro Level
+        let mapLayout = [];
+        let signCoords = {};
+        let goalCoord = { x: 23, y: 15 };
+        let startCoord = { x: 1, y: 2 };
+        let lightStoneItems = [];
+        let chests = [];
+        let isBossLevel = false;
+        let bossDefeated = false;
+        let bossTasks = [];
+        let bossCurrentIdx = 0;
+
+        let state = {
+          playerX: 1,
+          playerY: 2,
+          facing: "right",
+          signposts: { 1: false, 2: false, 3: false, 4: false, 5: false },
+          runTasks: generateRunTasks()
+        };
+
+        let petPos = { x: 1, y: 2, facing: "right" };
+        let activeTaskContext = null;
+        let activeStoneItem = null;
+        let transitionTimer = null;
+        let chestRewardTimer = null;
+        let isWrongStateLocked = false;
+        let isChestOpeningAnim = false;
+        let walkQueue = [];
+        let lastMoveTime = 0;
+        let stepFrame = 0;
+        let animTick = 0;
+        let fogClearEffects = [];
+        let chestOpenEffects = [];
+        let suppressedSignId = null;
+        let isLevelCompleteWardrobe = false;
+
+        let camX = 0;
+        let camY = 0;
+
+        function generateProceduralForest() {
+          mapLayout = Array.from({ length: MAP_ROWS }, () => Array(MAP_COLS).fill("T"));
+          signCoords = {};
+          lightStoneItems = [];
+          chests = [];
+
+          isBossLevel = profile.level % 3 === 0;
+          bossDefeated = false;
+          bossTasks = generateBossTasks();
+          bossCurrentIdx = 0;
+
+          // Start links, aber mit kräftigen Nord-/Süd-Windungen statt bloßem Rechtsmarsch
+          const sy = 3 + Math.floor(Math.random() * (MAP_ROWS - 6));
+          startCoord = { x: 2, y: sy };
+          let cx = 2;
+          let cy = sy;
+          const mainCells = [{ x: cx, y: cy }];
+          mapLayout[cy][cx] = "P";
+
+          while (cx < MAP_COLS - 4) {
+            const r = Math.random();
+            if (r < 0.34) {
+              cx += 1;
+            } else if (r < 0.67 && cy > 3) {
+              const vSteps = 2 + Math.floor(Math.random() * 4);
+              for (let v = 0; v < vSteps && cy > 2; v++) {
+                cy -= 1;
+                if (mapLayout[cy][cx] === "T") {
+                  mapLayout[cy][cx] = "P";
+                  mainCells.push({ x: cx, y: cy });
+                }
+              }
+            } else if (cy < MAP_ROWS - 4) {
+              const vSteps = 2 + Math.floor(Math.random() * 4);
+              for (let v = 0; v < vSteps && cy < MAP_ROWS - 3; v++) {
+                cy += 1;
+                if (mapLayout[cy][cx] === "T") {
+                  mapLayout[cy][cx] = "P";
+                  mainCells.push({ x: cx, y: cy });
+                }
+              }
+            } else {
+              cx += 1;
+            }
+
+            if (mapLayout[cy][cx] === "T") {
+              mapLayout[cy][cx] = "P";
+              mainCells.push({ x: cx, y: cy });
+            }
+          }
+
+          // Noch ein vertikaler Endspurt vor der Lichtung
+          const finalVerticalDir = cy < MAP_ROWS / 2 ? 1 : -1;
+          const endSteps = 2 + Math.floor(Math.random() * 3);
+          for (let e = 0; e < endSteps; e++) {
+            const ny = cy + finalVerticalDir;
+            if (ny >= 2 && ny <= MAP_ROWS - 3 && mapLayout[ny][cx] === "T") {
+              cy = ny;
+              mapLayout[cy][cx] = "P";
+              mainCells.push({ x: cx, y: cy });
+            }
+          }
+
+          // Waldlichtung & Monolith (M) am Ziel
+          goalCoord = { x: cx, y: cy };
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const gx = goalCoord.x + dx;
+              const gy = goalCoord.y + dy;
+              if (gx >= 1 && gx < MAP_COLS - 1 && gy >= 1 && gy < MAP_ROWS - 1) {
+                mapLayout[gy][gx] = "G";
+              }
+            }
+          }
+          mapLayout[goalCoord.y][goalCoord.x] = "M";
+
+          // Offene Kreuzungen entlang des Pfads
+          for (let i = 4; i < mainCells.length - 5; i += 6) {
+            const p = mainCells[i];
+            if (p.y + 1 < MAP_ROWS - 2 && p.x + 1 < MAP_COLS - 3) {
+              if (mapLayout[p.y + 1][p.x] === "T") mapLayout[p.y + 1][p.x] = "P";
+              if (mapLayout[p.y][p.x + 1] === "T") mapLayout[p.y][p.x + 1] = "P";
+            }
+          }
+
+          // 5 Wegweiser gleichmäßig entlang des Pfads verteilen
+          const usableMain = mainCells.slice(3, mainCells.length - 2);
+          const step = Math.max(2, Math.floor(usableMain.length / 5));
+          for (let i = 0; i < 5; i++) {
+            const idx = Math.min(usableMain.length - 1, i * step + Math.floor(step / 2));
+            const cell = usableMain[idx];
+            const id = i + 1;
+            mapLayout[cell.y][cell.x] = String(id);
+            signCoords[id] = { x: cell.x, y: cell.y };
+          }
+
+          // Viele verzweigte Nebenpfade (besonders auch nach oben & unten) graben
+          const deadEndTips = [];
+          const dirs = [
+            { dx: 0, dy: -1 },
+            { dx: 0, dy: 1 },
+            { dx: 1, dy: 0 },
+            { dx: -1, dy: 0 }
+          ];
+
+          for (let b = 0; b < 46; b++) {
+            const anchor = mainCells[1 + Math.floor(Math.random() * (mainCells.length - 2))];
+            let bx = anchor.x;
+            let by = anchor.y;
+            let dir = dirs[Math.floor(Math.random() * dirs.length)];
+            const armLen = 3 + Math.floor(Math.random() * 6);
+            let carved = 0;
+            const branchCells = [];
+
+            for (let s = 0; s < armLen; s++) {
+              if (Math.random() < 0.45) {
+                dir = dirs[Math.floor(Math.random() * dirs.length)];
+              }
+              const nx = bx + dir.dx;
+              const ny = by + dir.dy;
+              if (
+                nx >= 1 &&
+                nx < MAP_COLS - 2 &&
+                ny >= 1 &&
+                ny < MAP_ROWS - 2 &&
+                mapLayout[ny][nx] === "T" &&
+                Math.hypot(nx - goalCoord.x, ny - goalCoord.y) > 2.5
+              ) {
+                mapLayout[ny][nx] = "P";
+                bx = nx;
+                by = ny;
+                carved++;
+                branchCells.push({ x: bx, y: by });
+              }
+            }
+
+            if (branchCells.length >= 2 && Math.random() < 0.55) {
+              const subAnchor = branchCells[Math.floor(Math.random() * branchCells.length)];
+              let sx = subAnchor.x;
+              let sy = subAnchor.y;
+              const subDir = dirs[Math.floor(Math.random() * dirs.length)];
+              for (let k = 0; k < 3; k++) {
+                const snx = sx + subDir.dx;
+                const sny = sy + subDir.dy;
+                if (
+                  snx >= 1 &&
+                  snx < MAP_COLS - 2 &&
+                  sny >= 1 &&
+                  sny < MAP_ROWS - 2 &&
+                  mapLayout[sny][snx] === "T" &&
+                  Math.hypot(snx - goalCoord.x, sny - goalCoord.y) > 2.5
+                ) {
+                  mapLayout[sny][snx] = "P";
+                  sx = snx;
+                  sy = sny;
+                  deadEndTips.push({ x: sx, y: sy });
+                }
+              }
+            }
+
+            if (carved >= 2) {
+              deadEndTips.push({ x: bx, y: by });
+            }
+          }
+
+          // Sackgassen-Enden mit Truhen, Leuchtsteinen, Baumstämmen (L) und Irrlichtern (W) füllen
+          const shuffledTips = shuffleArray(deadEndTips);
+          const shuffledArticles = shuffleArray(ARTICLE_POOL);
+          let tipIdx = 0;
+
+          const chestCount = Math.random() < 0.45 ? 2 : 1;
+          for (let c = 0; c < chestCount && tipIdx < shuffledTips.length; c++, tipIdx++) {
+            const pos = shuffledTips[tipIdx];
+            chests.push({ x: pos.x, y: pos.y, opened: false });
+          }
+
+          for (let l = 0; l < 3 && tipIdx < shuffledTips.length; l++, tipIdx++) {
+            const pos = shuffledTips[tipIdx];
+            lightStoneItems.push({
+              x: pos.x,
+              y: pos.y,
+              collected: false,
+              articleTask: shuffledArticles[l % shuffledArticles.length]
+            });
+          }
+
+          for (; tipIdx < shuffledTips.length; tipIdx++) {
+            const pos = shuffledTips[tipIdx];
+            if (mapLayout[pos.y][pos.x] === "P") {
+              mapLayout[pos.y][pos.x] = Math.random() < 0.5 ? "L" : "W";
+            }
+          }
+
+          state = {
+            playerX: startCoord.x,
+            playerY: startCoord.y,
+            facing: "right",
+            signposts: { 1: false, 2: false, 3: false, 4: false, 5: false },
+            runTasks: generateRunTasks()
+          };
+
+          petPos = { x: startCoord.x, y: startCoord.y, facing: "right" };
+          walkQueue = [];
+          fogClearEffects = [];
+          chestOpenEffects = [];
+          suppressedSignId = null;
+          activeTaskContext = null;
+          activeStoneItem = null;
+          isWrongStateLocked = false;
+          isChestOpeningAnim = false;
+
+          snapCameraToPlayer();
+          updateHud();
+        }
+
+        function getTargetCamera() {
+          const maxCamX = Math.max(0, MAP_COLS - VIEW_COLS);
+          const maxCamY = Math.max(0, MAP_ROWS - VIEW_ROWS);
+          const tx = Math.max(0, Math.min(maxCamX, state.playerX - Math.floor(VIEW_COLS / 2)));
+          const ty = Math.max(0, Math.min(maxCamY, state.playerY - Math.floor(VIEW_ROWS / 2)));
+          return { x: tx, y: ty };
+        }
+
+        function snapCameraToPlayer() {
+          const target = getTargetCamera();
+          camX = target.x;
+          camY = target.y;
+        }
+
+        function isSignSolved(id) {
+          return Boolean(state.signposts && state.signposts[id] === true);
+        }
+
+        function getSolvedCount() {
+          let count = 0;
+          for (let i = 1; i <= 5; i++) {
+            if (isSignSolved(i)) count++;
+          }
+          return count;
+        }
+
+        /* =======================================================================
+           4. DOM-REFERENZEN
+           ======================================================================= */
+        const canvas = document.getElementById("forestCanvas");
+        const ctx = canvas.getContext("2d");
+        const compassSvg = document.getElementById("compassSvg");
+        const compassProgressText = document.getElementById("compassProgressText");
+        const levelBadge = document.getElementById("levelBadge");
+        const stonesBadge = document.getElementById("stonesBadge");
+        const biomeSubtitle = document.getElementById("biomeSubtitle");
+        const statusBanner = document.getElementById("statusBanner");
+        const zoneHint = document.getElementById("zoneHint");
+
+        const taskModalBackdrop = document.getElementById("taskModalBackdrop");
+        const taskModalTitle = document.getElementById("taskModalTitle");
+        const taskInstructionBadge = document.getElementById("taskInstructionBadge");
+        const sentenceBox = document.getElementById("sentenceBox");
+        const choicesGrid = document.getElementById("choicesGrid");
+        const choiceButtons = Array.from(choicesGrid.querySelectorAll(".choice-btn"));
+        const feedbackBox = document.getElementById("feedbackBox");
+        const feedbackText = document.getElementById("feedbackText");
+        const continueForestBtn = document.getElementById("continueForestBtn");
+        const restartNowBtn = document.getElementById("restartNowBtn");
+        const closeTaskModalBtn = document.getElementById("closeTaskModalBtn");
+
+        const stoneModalBackdrop = document.getElementById("stoneModalBackdrop");
+        const stoneNounWord = document.getElementById("stoneNounWord");
+        const stoneChoiceButtons = Array.from(document.querySelectorAll(".stone-art-btn"));
+        const stoneFeedbackBox = document.getElementById("stoneFeedbackBox");
+        const stoneFeedbackText = document.getElementById("stoneFeedbackText");
+
+        const rewardModalBackdrop = document.getElementById("rewardModalBackdrop");
+        const rewardModalTitle = document.getElementById("rewardModalTitle");
+        const rewardItemTitle = document.getElementById("rewardItemTitle");
+        const rewardItemDesc = document.getElementById("rewardItemDesc");
+        const closeRewardBtn = document.getElementById("closeRewardBtn");
+
+        const wardrobeModalBackdrop = document.getElementById("wardrobeModalBackdrop");
+        const charCreateBackdrop = document.getElementById("charCreateBackdrop");
+        const profileCodeText = document.getElementById("profileCodeText");
+        const copyCodeBtn = document.getElementById("copyCodeBtn");
+        const codeInput = document.getElementById("codeInput");
+        const loadCodeBtn = document.getElementById("loadCodeBtn");
+        const codeFeedback = document.getElementById("codeFeedback");
+
+        /* =======================================================================
+           5. KACHEL-PRÜFUNG, INTERAKTIONEN & BEWEGUNGSLOGIK
+           ======================================================================= */
+        function getTile(x, y) {
+          if (x < 0 || y < 0 || x >= MAP_COLS || y >= MAP_ROWS) return "T";
+          return mapLayout[y][x];
+        }
+
+        function isWalkable(x, y) {
+          const tile = getTile(x, y);
+          return tile !== "T" && tile !== "L";
+        }
+
+        function isModalOpen() {
+          return (
+            isChestOpeningAnim ||
+            !taskModalBackdrop.classList.contains("hidden") ||
+            !stoneModalBackdrop.classList.contains("hidden") ||
+            !rewardModalBackdrop.classList.contains("hidden") ||
+            !wardrobeModalBackdrop.classList.contains("hidden") ||
+            !charCreateBackdrop.classList.contains("hidden")
+          );
+        }
+
+        function tryMove(dx, dy) {
+          if (isModalOpen()) return false;
+
+          const prevX = state.playerX;
+          const prevY = state.playerY;
+
+          if (dx < 0) state.facing = "left";
+          else if (dx > 0) state.facing = "right";
+          else if (dy < 0) state.facing = "up";
+          else if (dy > 0) state.facing = "down";
+
+          const nx = state.playerX + dx;
+          const ny = state.playerY + dy;
+          const targetTile = getTile(nx, ny);
+
+          if (targetTile === "L") {
+            walkQueue = [];
+            statusBanner.textContent = "Sackgasse! Ein alter Baumstamm versperrt den Weg – kehre um.";
+            return false;
+          }
+
+          if (!isWalkable(nx, ny)) {
+            walkQueue = [];
+            return false;
+          }
+
+          state.playerX = nx;
+          state.playerY = ny;
+          stepFrame = (stepFrame + 1) % 2;
+
+          if (profile.equipped.pet !== "none") {
+            petPos.facing = prevX < nx ? "right" : prevX > nx ? "left" : petPos.facing;
+            petPos.x = prevX;
+            petPos.y = prevY;
+          }
+
+          updateHud();
+
+          if (targetTile === "W") {
+            walkQueue = [];
+            statusBanner.textContent = "Sackgasse! Nur geheimnisvolle blaue Irrlichter schweben hier – kehre um.";
+          }
+
+          if (suppressedSignId !== null && targetTile !== String(suppressedSignId)) {
+            suppressedSignId = null;
+          }
+
+          // 1. Leuchtstein prüfen
+          const stone = lightStoneItems.find((s) => !s.collected && s.x === nx && s.y === ny);
+          if (stone) {
+            walkQueue = [];
+            openStoneModal(stone);
+            return true;
+          }
+
+          // 2. Schatztruhe prüfen: erst Effekt zeigen, dann Belohnungs-Fenster öffnen
+          const chest = chests.find((c) => !c.opened && c.x === nx && c.y === ny);
+          if (chest) {
+            walkQueue = [];
+            chest.opened = true;
+            isChestOpeningAnim = true;
+            spawnChestOpenEffect(chest.x, chest.y);
+            statusBanner.textContent = "Die Schatztruhe glüht auf...";
+            if (chestRewardTimer !== null) {
+              window.clearTimeout(chestRewardTimer);
+            }
+            chestRewardTimer = window.setTimeout(() => {
+              chestRewardTimer = null;
+              isChestOpeningAnim = false;
+              grantChestOrBossReward("📦 Schatztruhe geöffnet!");
+            }, 900);
+            return true;
+          }
+
+          // 3. Wegweiser prüfen
+          if (["1", "2", "3", "4", "5"].includes(targetTile)) {
+            const signId = parseInt(targetTile, 10);
+            if (!isSignSolved(signId) && suppressedSignId !== signId) {
+              walkQueue = [];
+              openSignpostTask(signId);
+              return true;
+            }
+          }
+
+          // 4. Waldlichtung / Endboss prüfen
+          const distToGoal = Math.hypot(nx - goalCoord.x, ny - goalCoord.y);
+          if (targetTile === "M" || distToGoal <= 1.2) {
+            const solvedCount = getSolvedCount();
+            if (solvedCount < 5) {
+              walkQueue = [];
+              statusBanner.textContent = `Dichter Nebel! Löse erst alle 5 Wegweiser (${solvedCount}/5 gelöst).`;
+              return true;
+            }
+
+            if (isBossLevel && !bossDefeated) {
+              walkQueue = [];
+              openBossTask();
+              return true;
+            }
+
+            walkQueue = [];
+            completeLevel();
+          }
+
+          return true;
+        }
+
+        function findPathTo(goalX, goalY) {
+          if (!isWalkable(goalX, goalY)) return [];
+
+          if (goalX === state.playerX && goalY === state.playerY) {
+            const hereTile = getTile(goalX, goalY);
+            if (["1", "2", "3", "4", "5"].includes(hereTile)) {
+              const signId = parseInt(hereTile, 10);
+              if (!isSignSolved(signId)) {
+                suppressedSignId = null;
+                openSignpostTask(signId);
+              }
+            }
+            return [];
+          }
+
+          const queue = [{ x: state.playerX, y: state.playerY, path: [] }];
+          const visited = new Set([`${state.playerX},${state.playerY}`]);
+
+          while (queue.length > 0) {
+            const curr = queue.shift();
+            if (curr.x === goalX && curr.y === goalY) {
+              return curr.path;
+            }
+
+            const dirs = [
+              { dx: 1, dy: 0 },
+              { dx: -1, dy: 0 },
+              { dx: 0, dy: 1 },
+              { dx: 0, dy: -1 }
+            ];
+
+            for (const d of dirs) {
+              const nx = curr.x + d.dx;
+              const ny = curr.y + d.dy;
+              const key = `${nx},${ny}`;
+              if (!visited.has(key) && isWalkable(nx, ny)) {
+                visited.add(key);
+                queue.push({
+                  x: nx,
+                  y: ny,
+                  path: [...curr.path, { dx: d.dx, dy: d.dy }]
+                });
+              }
+            }
+          }
+
+          return [];
+        }
+
+        /* =======================================================================
+           6. WEGWEISER-, ENDBOSS-, LEUCHTSTEIN- & BELOHNUNGSDIALOGE
+           ======================================================================= */
+        function clearTransitionTimer() {
+          if (transitionTimer !== null) {
+            window.clearTimeout(transitionTimer);
+            transitionTimer = null;
+          }
+        }
+
+        function renderSentenceIntoBox(task) {
+          sentenceBox.innerHTML = "";
+          const beforeSpan = document.createElement("span");
+          beforeSpan.textContent = task.before;
+          const targetSpan = document.createElement("span");
+          targetSpan.className = "target-word";
+          targetSpan.textContent = task.target;
+          const afterSpan = document.createElement("span");
+          afterSpan.textContent = task.after;
+
+          sentenceBox.appendChild(beforeSpan);
+          sentenceBox.appendChild(targetSpan);
+          sentenceBox.appendChild(afterSpan);
+        }
+
+        function openSignpostTask(signId) {
+          if (isSignSolved(signId)) return;
+          const task = state.runTasks.find((t) => t.signId === signId);
+          if (!task) return;
+
+          clearTransitionTimer();
+          isWrongStateLocked = false;
+          activeTaskContext = { type: "signpost", signId };
+
+          taskModalTitle.textContent = `🪵 Wegweiser ${signId} von 5`;
+          taskInstructionBadge.textContent = "Bestimme die Wortart des fettgedruckten und unterstrichenen Worts:";
+          renderSentenceIntoBox(task);
+
+          feedbackBox.classList.remove("feedback-success", "feedback-error");
+          feedbackText.textContent = "Welche Wortart hat das unterstrichene Wort in diesem Satz?";
+          continueForestBtn.classList.add("hidden");
+          restartNowBtn.classList.add("hidden");
+          closeTaskModalBtn.classList.remove("hidden");
+
+          choiceButtons.forEach((btn) => {
+            btn.disabled = false;
+            btn.classList.remove("wrong-flash", "correct-flash");
+          });
+
+          taskModalBackdrop.classList.remove("hidden");
+        }
+
+        function openBossTask() {
+          const task = bossTasks[bossCurrentIdx];
+          if (!task) return;
+
+          clearTransitionTimer();
+          isWrongStateLocked = false;
+          activeTaskContext = { type: "boss" };
+
+          taskModalTitle.textContent = `👁️ Nebel-Wächter (Frage ${bossCurrentIdx + 1} von 3)`;
+          taskInstructionBadge.textContent = "Endboss-Prüfung: Beantworte alle 3 Wortart-Fragen fehlerfrei!";
+          renderSentenceIntoBox(task);
+
+          feedbackBox.classList.remove("feedback-success", "feedback-error");
+          feedbackText.textContent = `Frage ${bossCurrentIdx + 1} von 3 – wähle die richtige Wortart:`;
+          continueForestBtn.classList.add("hidden");
+          restartNowBtn.classList.add("hidden");
+          closeTaskModalBtn.classList.add("hidden");
+
+          choiceButtons.forEach((btn) => {
+            btn.disabled = false;
+            btn.classList.remove("wrong-flash", "correct-flash");
+          });
+
+          taskModalBackdrop.classList.remove("hidden");
+        }
+
+        function closeTaskModal(manualAbort) {
+          if (isWrongStateLocked) return;
+          clearTransitionTimer();
+          if (
+            manualAbort &&
+            activeTaskContext &&
+            activeTaskContext.type === "signpost" &&
+            !isSignSolved(activeTaskContext.signId)
+          ) {
+            suppressedSignId = activeTaskContext.signId;
+          }
+          activeTaskContext = null;
+          taskModalBackdrop.classList.add("hidden");
+        }
+
+        function handleWordChoice(buttonEl) {
+          if (!activeTaskContext || isWrongStateLocked) return;
+
+          const isBoss = activeTaskContext.type === "boss";
+          const task = isBoss
+            ? bossTasks[bossCurrentIdx]
+            : state.runTasks.find((t) => t.signId === activeTaskContext.signId);
+
+          if (!task) return;
+
+          const chosen = buttonEl.getAttribute("data-word-type");
+
+          if (chosen === task.correct) {
+            choiceButtons.forEach((btn) => {
+              btn.disabled = true;
+              btn.classList.remove("wrong-flash");
+            });
+            buttonEl.classList.add("correct-flash");
+
+            feedbackBox.classList.remove("feedback-error");
+            feedbackBox.classList.add("feedback-success");
+
+            if (!isBoss) {
+              state.signposts[task.signId] = true;
+              suppressedSignId = null;
+              updateHud();
+
+              const coord = signCoords[task.signId];
+              if (coord) spawnFogClearEffect(coord.x, coord.y);
+
+              feedbackText.textContent = "Richtig! Der Nebel lichtet sich.";
+              continueForestBtn.classList.remove("hidden");
+
+              clearTransitionTimer();
+              transitionTimer = window.setTimeout(() => {
+                closeTaskModal(false);
+              }, 800);
+            } else {
+              bossCurrentIdx += 1;
+              if (bossCurrentIdx < 3) {
+                feedbackText.textContent = `Richtig! Frage ${bossCurrentIdx} von 3 geschafft – nächste Frage folgt...`;
+                clearTransitionTimer();
+                transitionTimer = window.setTimeout(() => {
+                  openBossTask();
+                }, 900);
+              } else {
+                bossDefeated = true;
+                feedbackText.textContent = "Alle 3 Fragen gelöst! Der Nebel-Wächter weicht zurück!";
+                clearTransitionTimer();
+                transitionTimer = window.setTimeout(() => {
+                  taskModalBackdrop.classList.add("hidden");
+                  activeTaskContext = null;
+                  grantChestOrBossReward("★ ENDBOSS-BELOHNUNG ★");
+                }, 950);
+              }
+            }
+          } else {
+            isWrongStateLocked = true;
+            choiceButtons.forEach((btn) => {
+              btn.disabled = true;
+            });
+            buttonEl.classList.remove("wrong-flash");
+            void buttonEl.offsetWidth;
+            buttonEl.classList.add("wrong-flash");
+
+            closeTaskModalBtn.classList.add("hidden");
+            continueForestBtn.classList.add("hidden");
+            restartNowBtn.classList.remove("hidden");
+
+            feedbackBox.classList.remove("feedback-success");
+            feedbackBox.classList.add("feedback-error");
+            feedbackText.textContent = `Leider falsch! ${task.hint} Der Nebel schließt sich wieder – du startest neu.`;
+
+            clearTransitionTimer();
+            transitionTimer = window.setTimeout(() => {
+              taskModalBackdrop.classList.add("hidden");
+              generateProceduralForest();
+              statusBanner.textContent = "Neuer Versuch mit frisch gemischten Sätzen! Laufe zu Wegweiser 1.";
+            }, 1800);
+          }
+        }
+
+        function openStoneModal(stone) {
+          activeStoneItem = stone;
+          stone.collected = true;
+          stoneNounWord.textContent = stone.articleTask.noun;
+          stoneFeedbackBox.classList.remove("feedback-success", "feedback-error");
+          stoneFeedbackText.textContent = "Wähle der, die oder das.";
+          stoneChoiceButtons.forEach((b) => {
+            b.disabled = false;
+            b.classList.remove("wrong-flash", "correct-flash");
+          });
+          stoneModalBackdrop.classList.remove("hidden");
+        }
+
+        function handleStoneChoice(btn) {
+          if (!activeStoneItem) return;
+          const chosen = btn.getAttribute("data-art");
+          const correct = activeStoneItem.articleTask.article;
+
+          stoneChoiceButtons.forEach((b) => (b.disabled = true));
+
+          if (chosen === correct) {
+            btn.classList.add("correct-flash");
+            profile.lightStones += 1;
+            saveProfile();
+            updateHud();
+            stoneFeedbackBox.classList.add("feedback-success");
+            stoneFeedbackText.textContent = `Richtig (${correct} ${activeStoneItem.articleTask.noun})! Dein Leuchtstein-Level steigt auf ${profile.lightStones}.`;
+          } else {
+            btn.classList.add("wrong-flash");
+            stoneFeedbackBox.classList.add("feedback-error");
+            stoneFeedbackText.textContent = `Leider falsch (richtig wäre „${correct} ${activeStoneItem.articleTask.noun}“). Der Stein zerfällt, aber dein Weg geht weiter!`;
+          }
+
+          window.setTimeout(() => {
+            stoneModalBackdrop.classList.add("hidden");
+            activeStoneItem = null;
+          }, 1250);
+        }
+
+        function grantChestOrBossReward(headerText) {
+          const roll = Math.random();
+          let title = "";
+          let desc = "";
+
+          if (roll < 0.04 && !profile.unlocked.necklace) {
+            profile.unlocked.necklace = true;
+            profile.equipped.necklace = true;
+            title = "✦ Goldene Musikwunsch-Kette ✦";
+            desc = "Frage deinen Lehrer was es mit dieser Kette auf sich hat";
+          } else if (roll < 0.13 && !profile.unlocked.pets.includes("wolf_silver")) {
+            profile.unlocked.pets.push("wolf_silver");
+            profile.equipped.pet = "wolf_silver";
+            title = "★ Silberner Nebelwolf ★";
+            desc = "Ein extrem seltener silberner Wolf begleitet dich ab sofort durch den Nebelwald!";
+          } else if (roll < 0.42) {
+            const petPool = ["dog_brown", "dog_spotted", "cat_black", "cat_ginger"];
+            const lockedPets = petPool.filter((p) => !profile.unlocked.pets.includes(p));
+            if (lockedPets.length > 0) {
+              const id = lockedPets[Math.floor(Math.random() * lockedPets.length)];
+              profile.unlocked.pets.push(id);
+              profile.equipped.pet = id;
+              const petObj = PET_TYPES.find((p) => p.id === id);
+              title = `★ ${petObj.name} ★`;
+              desc = `Ein treuer ${petObj.name} schließt sich dir an!`;
+            } else {
+              return grantClothingReward(headerText);
+            }
+          } else {
+            return grantClothingReward(headerText);
+          }
+
+          saveProfile();
+          openRewardModal(headerText, title, desc);
+        }
+
+        function grantClothingReward(headerText) {
+          const candidates = [];
+          SHIRT_COLORS.forEach((c) => {
+            if (!profile.unlocked.shirts.includes(c.id)) {
+              candidates.push({ type: "shirt", item: c, title: `Neues Hemd: ${c.name}` });
+            }
+          });
+          HAT_COLORS.filter((c) => c.id !== "none").forEach((c) => {
+            if (!profile.unlocked.hats.includes(c.id)) {
+              candidates.push({ type: "hat", item: c, title: `Neue Mütze: ${c.name}` });
+            }
+          });
+          BELT_COLORS.forEach((c) => {
+            if (!profile.unlocked.belts.includes(c.id)) {
+              candidates.push({ type: "belt", item: c, title: `Neuer Gürtel: ${c.name}` });
+            }
+          });
+          GLOVE_COLORS.filter((c) => c.id !== "none").forEach((c) => {
+            if (!profile.unlocked.gloves.includes(c.id)) {
+              candidates.push({ type: "gloves", item: c, title: `Neue Handschuhe: ${c.name}` });
+            }
+          });
+
+          if (candidates.length === 0) {
+            profile.lightStones += 1;
+            saveProfile();
+            updateHud();
+            openRewardModal(
+              headerText,
+              "Bonus-Leuchtstein (+1)",
+              "Du besitzt bereits alle Kleidungsstücke – dafür leuchtet dein Waldläufer noch heller!"
+            );
+            return;
+          }
+
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          if (pick.type === "shirt") {
+            profile.unlocked.shirts.push(pick.item.id);
+            profile.equipped.shirt = pick.item.id;
+          } else if (pick.type === "hat") {
+            profile.unlocked.hats.push(pick.item.id);
+            profile.equipped.hat = pick.item.id;
+          } else if (pick.type === "belt") {
+            profile.unlocked.belts.push(pick.item.id);
+            profile.equipped.belt = pick.item.id;
+          } else if (pick.type === "gloves") {
+            profile.unlocked.gloves.push(pick.item.id);
+            profile.equipped.gloves = pick.item.id;
+          }
+
+          saveProfile();
+          openRewardModal(
+            headerText,
+            pick.title,
+            "Das Kleidungsstück wurde angelegt und ist in deiner Garderobe gespeichert."
+          );
+        }
+
+        function openRewardModal(headerText, title, desc) {
+          rewardModalTitle.textContent = headerText;
+          rewardItemTitle.textContent = title;
+          rewardItemDesc.textContent = desc;
+          rewardModalBackdrop.classList.remove("hidden");
+        }
+
+        function completeLevel() {
+          profile.level += 1;
+          saveProfile();
+          updateHud();
+          openWardrobeModal(true);
+        }
+
+        /* =======================================================================
+           7. CHARAKTER-ERSTELLUNG & GARDEROBE
+           ======================================================================= */
+        function openCharacterCreation() {
+          const pillsBox = document.getElementById("startShirtPills");
+          pillsBox.innerHTML = "";
+
+          SHIRT_COLORS.forEach((c) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "item-pill" + (profile.equipped.shirt === c.id ? " active" : "");
+            const sw = document.createElement("span");
+            sw.className = "color-swatch";
+            sw.style.backgroundColor = c.hex;
+            btn.appendChild(sw);
+            btn.appendChild(document.createTextNode(c.name));
+            btn.addEventListener("click", () => {
+              profile.equipped.shirt = c.id;
+              profile.unlocked.shirts = [c.id];
+              openCharacterCreation();
+            });
+            pillsBox.appendChild(btn);
+          });
+
+          document.getElementById("chooseFemaleBtn").classList.toggle("active", profile.bodyType === "f");
+          document.getElementById("chooseMaleBtn").classList.toggle("active", profile.bodyType === "m");
+
+          drawPreviewCanvas("charPreviewCanvas", 96);
+          charCreateBackdrop.classList.remove("hidden");
+        }
+
+        function updateProfileCodeDisplay() {
+          if (profileCodeText) {
+            profileCodeText.textContent = encodeProfileCode(profile);
+          }
+        }
+
+        function openWardrobeModal(afterLevel) {
+          isLevelCompleteWardrobe = afterLevel;
+          const titleEl = document.getElementById("wardrobeModalTitle");
+          const introEl = document.getElementById("wardrobeIntroText");
+          const contBtn = document.getElementById("wardrobeContinueBtn");
+          const closeX = document.getElementById("closeWardrobeXBtn");
+
+          if (afterLevel) {
+            titleEl.textContent = `🧭 Waldlichtung erreicht! Weiter zu Level ${profile.level}`;
+            introEl.textContent = "Passe dein Aussehen mit deinen gesammelten Gegenständen an und starte das nächste Level:";
+            contBtn.textContent = `Level ${profile.level} starten (neue Waldkarte) →`;
+            closeX.classList.add("hidden");
+          } else {
+            titleEl.textContent = "🎒 Garderobe & Begleiter";
+            introEl.textContent = "Wähle aus deinen bisher gefundenen Kleidungsstücken und Begleitern:";
+            contBtn.textContent = "Zurück in den Nebelwald";
+            closeX.classList.remove("hidden");
+          }
+
+          renderWardrobePills();
+          drawPreviewCanvas("wardrobePreviewCanvas", 112);
+          updateProfileCodeDisplay();
+          copyCodeBtn.textContent = "Code kopieren";
+          wardrobeModalBackdrop.classList.remove("hidden");
+        }
+
+        function renderWardrobePills() {
+          const shirtBox = document.getElementById("wardrobeShirts");
+          shirtBox.innerHTML = "";
+          SHIRT_COLORS.filter((c) => profile.unlocked.shirts.includes(c.id)).forEach((c) => {
+            shirtBox.appendChild(
+              makeSwatchPill(c.name, c.hex, profile.equipped.shirt === c.id, () => {
+                profile.equipped.shirt = c.id;
+                saveProfile();
+                renderWardrobePills();
+                drawPreviewCanvas("wardrobePreviewCanvas", 112);
+              })
+            );
+          });
+
+          const hatBox = document.getElementById("wardrobeHats");
+          hatBox.innerHTML = "";
+          HAT_COLORS.filter((c) => profile.unlocked.hats.includes(c.id)).forEach((c) => {
+            hatBox.appendChild(
+              makeSwatchPill(c.name, c.hex || "#1e293b", profile.equipped.hat === c.id, () => {
+                profile.equipped.hat = c.id;
+                saveProfile();
+                renderWardrobePills();
+                drawPreviewCanvas("wardrobePreviewCanvas", 112);
+              })
+            );
+          });
+
+          const beltBox = document.getElementById("wardrobeBelts");
+          beltBox.innerHTML = "";
+          BELT_COLORS.filter((c) => profile.unlocked.belts.includes(c.id)).forEach((c) => {
+            beltBox.appendChild(
+              makeSwatchPill(c.name, c.hex, profile.equipped.belt === c.id, () => {
+                profile.equipped.belt = c.id;
+                saveProfile();
+                renderWardrobePills();
+                drawPreviewCanvas("wardrobePreviewCanvas", 112);
+              })
+            );
+          });
+
+          const gloveBox = document.getElementById("wardrobeGloves");
+          gloveBox.innerHTML = "";
+          GLOVE_COLORS.filter((c) => profile.unlocked.gloves.includes(c.id)).forEach((c) => {
+            gloveBox.appendChild(
+              makeSwatchPill(c.name, c.hex || "#1e293b", profile.equipped.gloves === c.id, () => {
+                profile.equipped.gloves = c.id;
+                saveProfile();
+                renderWardrobePills();
+                drawPreviewCanvas("wardrobePreviewCanvas", 112);
+              })
+            );
+          });
+
+          const petBox = document.getElementById("wardrobePets");
+          petBox.innerHTML = "";
+          PET_TYPES.filter((p) => profile.unlocked.pets.includes(p.id)).forEach((p) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "item-pill" + (profile.equipped.pet === p.id ? " active" : "");
+            btn.textContent = p.name;
+            btn.addEventListener("click", () => {
+              profile.equipped.pet = p.id;
+              saveProfile();
+              renderWardrobePills();
+              drawPreviewCanvas("wardrobePreviewCanvas", 112);
+            });
+            petBox.appendChild(btn);
+          });
+
+          const neckGroup = document.getElementById("wardrobeNecklaceGroup");
+          if (profile.unlocked.necklace) {
+            neckGroup.classList.remove("hidden");
+            const neckBox = document.getElementById("wardrobeNecklace");
+            neckBox.innerHTML = "";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "item-pill" + (profile.equipped.necklace ? " active" : "");
+            btn.textContent = profile.equipped.necklace ? "✦ Musikwunsch-Kette angelegt" : "Musikwunsch-Kette ablegen";
+            btn.addEventListener("click", () => {
+              profile.equipped.necklace = !profile.equipped.necklace;
+              saveProfile();
+              renderWardrobePills();
+              drawPreviewCanvas("wardrobePreviewCanvas", 112);
+            });
+            neckBox.appendChild(btn);
+          } else {
+            neckGroup.classList.add("hidden");
+          }
+
+          const glowGroup = document.getElementById("wardrobeGlowGroup");
+          if (profile.lightStones >= 5) {
+            glowGroup.classList.remove("hidden");
+            const glowBox = document.getElementById("wardrobeGlows");
+            glowBox.innerHTML = "";
+            GLOW_OPTIONS.forEach((g) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "item-pill" + (profile.equipped.glowColor === g.id ? " active" : "");
+              btn.textContent = g.name;
+              btn.addEventListener("click", () => {
+                profile.equipped.glowColor = g.id;
+                saveProfile();
+                renderWardrobePills();
+                drawPreviewCanvas("wardrobePreviewCanvas", 112);
+              });
+              glowBox.appendChild(btn);
+            });
+          } else {
+            glowGroup.classList.add("hidden");
+          }
+        }
+
+        function makeSwatchPill(label, hex, active, onClick) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "item-pill" + (active ? " active" : "");
+          const sw = document.createElement("span");
+          sw.className = "color-swatch";
+          sw.style.backgroundColor = hex;
+          btn.appendChild(sw);
+          btn.appendChild(document.createTextNode(label));
+          btn.addEventListener("click", onClick);
+          return btn;
+        }
+
+        function drawPreviewCanvas(id, size) {
+          const c = document.getElementById(id);
+          if (!c) return;
+          const pctx = c.getContext("2d");
+          pctx.imageSmoothingEnabled = false;
+          pctx.clearRect(0, 0, size, size);
+
+          const aura = getAuraStyle();
+          if (aura) {
+            const g = pctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size * 0.45);
+            g.addColorStop(0, `rgba(${aura.rgb[0]}, ${aura.rgb[1]}, ${aura.rgb[2]}, 0.45)`);
+            g.addColorStop(1, `rgba(${aura.rgb[0]}, ${aura.rgb[1]}, ${aura.rgb[2]}, 0)`);
+            pctx.fillStyle = g;
+            pctx.fillRect(0, 0, size, size);
+          }
+
+          drawPlayerRangerOnCtx(pctx, size * 0.14, size * 0.16, size * 0.62, "down");
+          if (profile.equipped.pet !== "none") {
+            drawCompanionPetOnCtx(pctx, size * 0.56, size * 0.44, size * 0.36, "right", profile.equipped.pet);
+          }
+        }
+
+        /* =======================================================================
+           8. 16-BIT PIXEL-ART RENDERING (URSPRÜNGLICHER STIL)
+           ======================================================================= */
+        function getForestThemeIndex() {
+          return Math.floor((profile.level - 1) / 3) % 5;
+        }
+
+        function getForestThemeName() {
+          const names = [
+            "Düsterer Nadelwald",
+            "Alter Laubwald",
+            "Abgestorbener Schattenwald",
+            "Verwobener Spinnenwald",
+            "Vergessener Gräberhain"
+          ];
+          return names[getForestThemeIndex()];
+        }
+
+        function getAuraStyle() {
+          const count = profile.lightStones;
+          if (count <= 0) return null;
+
+          const levelCap = Math.min(5, count);
+          const radius = 18 + levelCap * 8;
+
+          let rgb = [255, 224, 102];
+          if (count >= 5) {
+            const chosen = GLOW_OPTIONS.find((g) => g.id === profile.equipped.glowColor);
+            if (chosen && chosen.rgb) {
+              rgb = chosen.rgb;
+            } else {
+              const autoPalette = [
+                [72, 199, 133],
+                [110, 225, 255],
+                [192, 132, 252],
+                [242, 109, 120],
+                [251, 146, 60]
+              ];
+              rgb = autoPalette[(count - 5) % autoPalette.length];
+            }
+          }
+
+          return { radius, rgb };
+        }
+
+        function spawnFogClearEffect(tileX, tileY) {
+          for (let i = 0; i < 28; i++) {
+            const angle = (Math.PI * 2 * i) / 28;
+            const speed = 0.025 + Math.random() * 0.055;
+            fogClearEffects.push({
+              x: tileX + 0.5,
+              y: tileY + 0.5,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              life: 1.0
+            });
+          }
+        }
+
+        function spawnChestOpenEffect(tileX, tileY) {
+          for (let i = 0; i < 42; i++) {
+            const angle = -Math.PI * Math.random();
+            const speed = 0.025 + Math.random() * 0.07;
+            chestOpenEffects.push({
+              x: tileX + 0.5,
+              y: tileY + 0.45,
+              vx: Math.cos(angle) * speed * (Math.random() < 0.5 ? 1 : -1),
+              vy: Math.sin(angle) * speed - 0.018,
+              life: 1.0,
+              color: i % 3 === 0 ? "255, 240, 138" : i % 3 === 1 ? "232, 186, 88" : "255, 190, 92"
+            });
+          }
+        }
+
+        function updateHud() {
+          const solvedCount = getSolvedCount();
+          compassProgressText.textContent = `Wegweiser: ${solvedCount}/5`;
+          zoneHint.textContent = `Fortschritt: ${solvedCount}/5 Wegweiser`;
+          levelBadge.textContent = `Level: ${profile.level}`;
+          stonesBadge.textContent = `✦ Leuchtsteine: ${profile.lightStones}`;
+          biomeSubtitle.textContent = `Abschnitt: ${getForestThemeName()}${isBossLevel ? " • 👁️ Endboss auf der Lichtung!" : ""}`;
+
+          let targetCoord = goalCoord;
+          let nextSignNum = null;
+          for (let i = 1; i <= 5; i++) {
+            if (!isSignSolved(i) && signCoords[i]) {
+              targetCoord = signCoords[i];
+              nextSignNum = i;
+              break;
+            }
+          }
+
+          const dx = targetCoord.x - state.playerX;
+          const dy = targetCoord.y - state.playerY;
+          const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+          compassSvg.style.transform = `rotate(${Math.round(angleDeg)}deg)`;
+
+          if (nextSignNum !== null) {
+            statusBanner.textContent = `Folge dem Pfad zu Wegweiser ${nextSignNum}.`;
+          } else if (isBossLevel && !bossDefeated) {
+            statusBanner.textContent = "Alle Wegweiser gelöst! Stelle dich dem Nebel-Wächter auf der Lichtung!";
+          } else {
+            statusBanner.textContent = "Alle Nebel sind gelichtet! Laufe zur leuchtenden Waldlichtung!";
+          }
+        }
+
+        function resizeCanvas() {
+          const wrapper = document.getElementById("canvasWrapper");
+          const rect = wrapper.getBoundingClientRect();
+          canvas.width = VIEW_COLS * 32;
+          canvas.height = VIEW_ROWS * 32;
+          if (rect.width > 0) {
+            drawWorld();
+          }
+        }
+
+        function drawWorld() {
+          const tileSize = 32;
+          ctx.imageSmoothingEnabled = false;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          const offsetX = Math.round(camX * tileSize);
+          const offsetY = Math.round(camY * tileSize);
+
+          ctx.save();
+          ctx.translate(-offsetX, -offsetY);
+
+          const startCol = Math.max(0, Math.floor(camX) - 1);
+          const endCol = Math.min(MAP_COLS - 1, Math.ceil(camX + VIEW_COLS) + 1);
+          const startRow = Math.max(0, Math.floor(camY) - 1);
+          const endRow = Math.min(MAP_ROWS - 1, Math.ceil(camY + VIEW_ROWS) + 1);
+          const themeIdx = getForestThemeIndex();
+
+          for (let y = startRow; y <= endRow; y++) {
+            for (let x = startCol; x <= endCol; x++) {
+              const tile = mapLayout[y][x];
+              const px = x * tileSize;
+              const py = y * tileSize;
+
+              const isClearing = tile === "G" || tile === "M";
+              drawMossGround(px, py, tileSize, x, y, isClearing);
+
+              if (
+                tile === "P" ||
+                tile === "M" ||
+                tile === "L" ||
+                tile === "W" ||
+                ["1", "2", "3", "4", "5"].includes(tile)
+              ) {
+                drawStonePath(px, py, tileSize, x, y);
+              }
+
+              if (tile === "T") {
+                draw16BitTree(px, py, tileSize, x, y, themeIdx);
+              } else if (tile === "L") {
+                drawFallenLog(px, py, tileSize);
+              } else if (tile === "W") {
+                drawDeadEndWisp(px, py, tileSize, x + y);
+              } else if (["1", "2", "3", "4", "5"].includes(tile)) {
+                const id = parseInt(tile, 10);
+                drawSignpost(px, py, tileSize, id, isSignSolved(id));
+              } else if (tile === "M") {
+                drawGoalMonolith(px, py, tileSize);
+              }
+            }
+          }
+
+          lightStoneItems.forEach((st, idx) => {
+            if (st.collected) return;
+            drawYellowLightStone(st.x * tileSize, st.y * tileSize, idx);
+          });
+
+          chests.forEach((ch) => {
+            drawTreasureChest(ch.x * tileSize, ch.y * tileSize, ch.opened);
+          });
+
+          const aura = getAuraStyle();
+          if (aura) {
+            const cx = state.playerX * tileSize + 16;
+            const cy = state.playerY * tileSize + 16;
+            const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, aura.radius);
+            grad.addColorStop(0, `rgba(${aura.rgb[0]}, ${aura.rgb[1]}, ${aura.rgb[2]}, 0.5)`);
+            grad.addColorStop(1, `rgba(${aura.rgb[0]}, ${aura.rgb[1]}, ${aura.rgb[2]}, 0)`);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, aura.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (profile.equipped.pet !== "none") {
+            drawCompanionPetOnCtx(
+              ctx,
+              petPos.x * tileSize,
+              petPos.y * tileSize,
+              tileSize,
+              petPos.facing,
+              profile.equipped.pet
+            );
+          }
+
+          drawPlayerRangerOnCtx(ctx, state.playerX * tileSize, state.playerY * tileSize, tileSize, state.facing);
+          drawWispsAndEffects(tileSize);
+
+          ctx.restore();
+        }
+
+        function drawMossGround(px, py, s, gx, gy, isClearing) {
+          if (isClearing) {
+            ctx.fillStyle = (gx + gy) % 2 === 0 ? "#1b3b2d" : "#183327";
+            ctx.fillRect(px, py, s, s);
+            ctx.fillStyle = "#3c7a5c";
+            ctx.fillRect(px + 8, py + 10, 2, 2);
+            ctx.fillRect(px + 20, py + 22, 2, 2);
+            return;
+          }
+
+          ctx.fillStyle = (gx + gy) % 2 === 0 ? "#12241d" : "#10201a";
+          ctx.fillRect(px, py, s, s);
+
+          ctx.fillStyle = "#1b362b";
+          ctx.fillRect(px + 6, py + 8, 2, 2);
+          ctx.fillRect(px + 22, py + 20, 2, 2);
+          ctx.fillStyle = "#224436";
+          ctx.fillRect(px + 14, py + 24, 2, 2);
+        }
+
+        function drawStonePath(px, py, s, gx, gy) {
+          ctx.fillStyle = "#2b2926";
+          ctx.fillRect(px + 2, py + 2, s - 4, s - 4);
+          ctx.fillStyle = "#3a3732";
+          ctx.fillRect(px + 4, py + 4, s - 8, s - 8);
+
+          ctx.fillStyle = "#524e47";
+          if ((gx + gy) % 2 === 0) {
+            ctx.fillRect(px + 6, py + 7, 7, 5);
+            ctx.fillRect(px + 17, py + 18, 8, 6);
+            ctx.fillRect(px + 7, py + 19, 6, 5);
+          } else {
+            ctx.fillRect(px + 16, py + 7, 8, 5);
+            ctx.fillRect(px + 6, py + 17, 7, 6);
+            ctx.fillRect(px + 18, py + 20, 6, 4);
+          }
+        }
+
+        function draw16BitTree(px, py, s, gx, gy, themeIdx) {
+          const shade = (gx * 3 + gy) % 2 === 0;
+
+          if (themeIdx === 0) {
+            ctx.fillStyle = "#3a2518";
+            ctx.fillRect(px + 12, py + 20, 8, 10);
+            ctx.fillStyle = "#26170e";
+            ctx.fillRect(px + 16, py + 20, 4, 10);
+
+            ctx.fillStyle = shade ? "#0d2b22" : "#0b241c";
+            ctx.fillRect(px + 4, py + 6, 24, 16);
+            ctx.fillStyle = shade ? "#154234" : "#12382c";
+            ctx.fillRect(px + 6, py + 3, 20, 14);
+            ctx.fillStyle = "#1e5947";
+            ctx.fillRect(px + 9, py + 5, 10, 6);
+          } else if (themeIdx === 1) {
+            ctx.fillStyle = "#4d311d";
+            ctx.fillRect(px + 12, py + 19, 8, 11);
+            ctx.fillStyle = shade ? "#1c4d32" : "#255e3b";
+            ctx.fillRect(px + 4, py + 5, 24, 16);
+            ctx.fillStyle = "#337548";
+            ctx.fillRect(px + 7, py + 3, 18, 12);
+          } else if (themeIdx === 2) {
+            ctx.fillStyle = "#4a433d";
+            ctx.fillRect(px + 13, py + 7, 6, 23);
+            ctx.fillRect(px + 6, py + 12, 8, 3);
+            ctx.fillRect(px + 18, py + 9, 8, 3);
+            ctx.fillStyle = "#696057";
+            ctx.fillRect(px + 14, py + 7, 2, 23);
+          } else if (themeIdx === 3) {
+            ctx.fillStyle = "#36302c";
+            ctx.fillRect(px + 13, py + 7, 6, 23);
+            ctx.fillRect(px + 6, py + 11, 8, 3);
+            ctx.fillRect(px + 18, py + 10, 8, 3);
+            ctx.fillStyle = "rgba(238, 246, 242, 0.5)";
+            ctx.fillRect(px + 8, py + 14, 5, 1);
+            ctx.fillRect(px + 10, py + 16, 3, 1);
+            ctx.fillRect(px + 19, py + 13, 5, 1);
+          } else {
+            ctx.fillStyle = "#475569";
+            ctx.fillRect(px + 8, py + 10, 16, 19);
+            ctx.fillRect(px + 10, py + 7, 12, 4);
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(px + 10, py + 11, 10, 15);
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(px + 15, py + 12, 2, 8);
+            ctx.fillRect(px + 12, py + 14, 8, 2);
+          }
+        }
+
+        function drawFallenLog(px, py, s) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+          ctx.fillRect(px + 3, py + 21, 26, 5);
+
+          ctx.fillStyle = "#4d311d";
+          ctx.fillRect(px + 3, py + 11, 26, 11);
+          ctx.fillStyle = "#362012";
+          ctx.fillRect(px + 3, py + 18, 26, 4);
+
+          ctx.fillStyle = "#a87e51";
+          ctx.fillRect(px + 4, py + 12, 5, 9);
+          ctx.fillStyle = "#6e4b2a";
+          ctx.fillRect(px + 5, py + 14, 3, 5);
+
+          ctx.fillStyle = "#2b6e4e";
+          ctx.fillRect(px + 11, py + 10, 8, 4);
+          ctx.fillRect(px + 21, py + 11, 5, 3);
+        }
+
+        function drawDeadEndWisp(px, py, s, seed) {
+          const floatY = Math.sin(animTick * 0.08 + seed) * 3;
+          const floatX = Math.cos(animTick * 0.06 + seed) * 2.5;
+          const cx = px + 16 + floatX;
+          const cy = py + 15 + floatY;
+
+          const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 16);
+          glow.addColorStop(0, "rgba(110, 225, 255, 0.65)");
+          glow.addColorStop(1, "rgba(110, 225, 255, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#9beeff";
+          ctx.fillRect(Math.round(cx - 3), Math.round(cy - 3), 6, 6);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(Math.round(cx - 1), Math.round(cy - 1), 2, 2);
+        }
+
+        function drawYellowLightStone(px, py, seed) {
+          const floatY = Math.sin(animTick * 0.09 + seed) * 2.5;
+          const cx = px + 16;
+          const cy = py + 16 + floatY;
+
+          const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 17);
+          glow.addColorStop(0, "rgba(255, 232, 95, 0.85)");
+          glow.addColorStop(0.55, "rgba(250, 204, 21, 0.38)");
+          glow.addColorStop(1, "rgba(250, 204, 21, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(Math.round(cx - 4), Math.round(cy - 4), 8, 8);
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(Math.round(cx - 2), Math.round(cy - 5), 4, 10);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(Math.round(cx - 1), Math.round(cy - 2), 2, 2);
+        }
+
+        function drawTreasureChest(px, py, opened) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+          ctx.fillRect(px + 5, py + 25, 22, 4);
+
+          if (!opened) {
+            ctx.fillStyle = "#5c371d";
+            ctx.fillRect(px + 6, py + 15, 20, 11);
+            ctx.fillStyle = "#7d4b27";
+            ctx.fillRect(px + 6, py + 11, 20, 5);
+            ctx.fillStyle = "#965c32";
+            ctx.fillRect(px + 8, py + 10, 16, 2);
+
+            ctx.fillStyle = "#e8ba58";
+            ctx.fillRect(px + 6, py + 11, 2, 15);
+            ctx.fillRect(px + 24, py + 11, 2, 15);
+            ctx.fillRect(px + 6, py + 15, 20, 2);
+            ctx.fillStyle = "#ffdf7a";
+            ctx.fillRect(px + 14, py + 16, 4, 4);
+          } else {
+            ctx.fillStyle = "#6e4223";
+            ctx.fillRect(px + 6, py + 7, 20, 4);
+            ctx.fillStyle = "#e8ba58";
+            ctx.fillRect(px + 6, py + 7, 2, 4);
+            ctx.fillRect(px + 24, py + 7, 2, 4);
+
+            ctx.fillStyle = "#472914";
+            ctx.fillRect(px + 6, py + 16, 20, 10);
+            ctx.fillStyle = "rgba(255, 224, 102, 0.45)";
+            ctx.fillRect(px + 8, py + 14, 16, 3);
+            ctx.fillStyle = "#d4a446";
+            ctx.fillRect(px + 6, py + 16, 20, 2);
+          }
+        }
+
+        function drawSignpost(px, py, s, id, solved) {
+          ctx.fillStyle = "#4d321c";
+          ctx.fillRect(px + 14, py + 14, 4, 15);
+
+          if (solved) {
+            ctx.fillStyle = "#1e593d";
+            ctx.fillRect(px + 5, py + 5, 22, 13);
+            ctx.strokeStyle = "#6ee7a8";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 6, py + 6, 20, 11);
+
+            ctx.fillStyle = "#fef08a";
+            ctx.font = "bold 11px monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("✓", px + 16, py + 12);
+
+            ctx.fillStyle = "rgba(110, 231, 168, 0.22)";
+            ctx.beginPath();
+            ctx.arc(px + 16, py + 12, 14, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = "#5c2328";
+            ctx.fillRect(px + 5, py + 5, 22, 13);
+            ctx.strokeStyle = "#f26d78";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 6, py + 6, 20, 11);
+
+            ctx.fillStyle = "#fff8e7";
+            ctx.font = "bold 10px monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(id), px + 16, py + 12);
+
+            const pulse = 0.28 + 0.16 * Math.sin(animTick * 0.09 + id);
+            ctx.fillStyle = `rgba(242, 109, 120, ${pulse})`;
+            ctx.beginPath();
+            ctx.arc(px + 16, py + 12, 15, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        function drawGoalMonolith(px, py, s) {
+          if (isBossLevel && !bossDefeated) {
+            const hover = Math.round(Math.sin(animTick * 0.1) * 2);
+            ctx.fillStyle = "#2e1065";
+            ctx.fillRect(px + 7, py + 4 + hover, 18, 24);
+            ctx.strokeStyle = "#c084fc";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 7, py + 4 + hover, 18, 24);
+            ctx.fillStyle = "#f0abfc";
+            ctx.fillRect(px + 11, py + 10 + hover, 3, 3);
+            ctx.fillRect(px + 18, py + 10 + hover, 3, 3);
+            return;
+          }
+
+          ctx.fillStyle = "#293d38";
+          ctx.fillRect(px + 7, py + 4, 18, 24);
+          ctx.fillStyle = "#43665d";
+          ctx.fillRect(px + 9, py + 6, 14, 20);
+
+          const glow = 0.65 + 0.35 * Math.sin(animTick * 0.09);
+          ctx.fillStyle = `rgba(255, 214, 102, ${glow})`;
+          ctx.fillRect(px + 14, py + 9, 4, 14);
+          ctx.fillRect(px + 11, py + 13, 10, 4);
+        }
+
+        function drawPlayerRangerOnCtx(targetCtx, px, py, s, facing) {
+          const scale = s / 32;
+          const bob = Math.round(Math.sin(animTick * 0.14) * 1.1);
+          const legShift = stepFrame === 0 ? -1 : 1;
+
+          const shirtHex = (SHIRT_COLORS.find((c) => c.id === profile.equipped.shirt) || SHIRT_COLORS[0]).hex;
+          const hatHex = (HAT_COLORS.find((c) => c.id === profile.equipped.hat) || HAT_COLORS[0]).hex;
+          const beltHex = (BELT_COLORS.find((c) => c.id === profile.equipped.belt) || BELT_COLORS[0]).hex;
+          const gloveHex = (GLOVE_COLORS.find((c) => c.id === profile.equipped.gloves) || GLOVE_COLORS[0]).hex;
+          const skinHex = "#f2cfa5";
+          const isFemale = profile.bodyType === "f";
+          const hairHex = isFemale ? "#5c2c16" : "#3b2314";
+
+          targetCtx.save();
+          targetCtx.translate(px, py);
+          targetCtx.scale(scale, scale);
+
+          targetCtx.fillStyle = "rgba(0, 0, 0, 0.5)";
+          targetCtx.beginPath();
+          targetCtx.ellipse(16, 28, 9, 4, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          if (isFemale) {
+            targetCtx.fillStyle = hairHex;
+            if (facing === "up") {
+              targetCtx.fillRect(9, 5 + bob, 14, 15);
+            } else if (facing === "down") {
+              targetCtx.fillRect(8, 7 + bob, 3, 12);
+              targetCtx.fillRect(21, 7 + bob, 3, 12);
+            } else if (facing === "left") {
+              targetCtx.fillRect(17, 6 + bob, 6, 13);
+            } else if (facing === "right") {
+              targetCtx.fillRect(9, 6 + bob, 6, 13);
+            }
+          }
+
+          targetCtx.fillStyle = "#3b2618";
+          targetCtx.fillRect(11, 24 + (legShift > 0 ? 0 : -1), 4, 4);
+          targetCtx.fillRect(17, 24 + (legShift < 0 ? 0 : -1), 4, 4);
+
+          targetCtx.fillStyle = shirtHex;
+          targetCtx.fillRect(9, 13 + bob, 14, 11);
+
+          // Hände (in Hautfarbe, wenn keine Handschuhe angelegt sind)
+          targetCtx.fillStyle = gloveHex || skinHex;
+          targetCtx.fillRect(7, 19 + bob, 2, 3);
+          targetCtx.fillRect(23, 19 + bob, 2, 3);
+
+          targetCtx.fillStyle = beltHex;
+          targetCtx.fillRect(9, 22 + bob, 14, 2);
+
+          if (profile.equipped.necklace && facing !== "up") {
+            targetCtx.fillStyle = "#ffcf6e";
+            targetCtx.fillRect(13, 14 + bob, 6, 3);
+            targetCtx.fillStyle = "#ef4444";
+            targetCtx.fillRect(15, 16 + bob, 2, 2);
+          }
+
+          if (facing === "up") {
+            targetCtx.fillStyle = hatHex || hairHex;
+            targetCtx.fillRect(10, 5 + bob, 12, 10);
+          } else {
+            targetCtx.fillStyle = skinHex;
+            targetCtx.fillRect(11, 7 + bob, 10, 7);
+
+            if (hatHex) {
+              targetCtx.fillStyle = hatHex;
+              targetCtx.fillRect(10, 4 + bob, 12, 5);
+            } else {
+              targetCtx.fillStyle = hairHex;
+              targetCtx.fillRect(10, 4 + bob, 12, 4);
+            }
+
+            targetCtx.fillStyle = "#111614";
+            if (facing === "left") {
+              targetCtx.fillRect(12, 10 + bob, 2, 2);
+            } else if (facing === "right") {
+              targetCtx.fillRect(18, 10 + bob, 2, 2);
+            } else {
+              targetCtx.fillRect(13, 10 + bob, 2, 2);
+              targetCtx.fillRect(17, 10 + bob, 2, 2);
+            }
+          }
+
+          // 16-bit Laterne mit Bügel, Rahmen & Lichtkern
+          const lx = facing === "left" ? 5 : 23;
+          const ly = 15 + bob;
+          targetCtx.fillStyle = "#5c4311";
+          targetCtx.fillRect(lx + 1, ly - 1, 2, 1);
+          targetCtx.fillStyle = "#2b2926";
+          targetCtx.fillRect(lx, ly, 4, 6);
+          targetCtx.fillStyle = "#ffcf6e";
+          targetCtx.fillRect(lx + 1, ly + 1, 2, 3);
+          targetCtx.fillStyle = "#fffbeb";
+          targetCtx.fillRect(lx + 1, ly + 2, 1, 1);
+
+          targetCtx.restore();
+        }
+
+        function drawCompanionPetOnCtx(targetCtx, px, py, s, facing, petId) {
+          if (!petId || petId === "none") return;
+          const scale = s / 32;
+          const bob = Math.round(Math.sin(animTick * 0.16) * 1);
+
+          let bodyCol = "#8b5a2b";
+          let spotCol = null;
+          let isCat = false;
+          let isWolf = false;
+
+          if (petId === "dog_brown") bodyCol = "#8b5a2b";
+          else if (petId === "dog_spotted") {
+            bodyCol = "#eef6f2";
+            spotCol = "#1e293b";
+          } else if (petId === "cat_black") {
+            bodyCol = "#1e293b";
+            isCat = true;
+          } else if (petId === "cat_ginger") {
+            bodyCol = "#d97706";
+            spotCol = "#fef3c7";
+            isCat = true;
+          } else if (petId === "wolf_silver") {
+            bodyCol = "#94a3b8";
+            spotCol = "#e2e8f0";
+            isWolf = true;
+          }
+
+          targetCtx.save();
+          targetCtx.translate(px, py);
+          targetCtx.scale(scale, scale);
+
+          targetCtx.fillStyle = "rgba(0,0,0,0.4)";
+          targetCtx.fillRect(9, 25, 14, 3);
+
+          targetCtx.fillStyle = bodyCol;
+          targetCtx.fillRect(10, 17 + bob, 11, 6);
+          targetCtx.fillRect(11, 23 + bob, 2, 3);
+          targetCtx.fillRect(18, 23 + bob, 2, 3);
+
+          if (spotCol) {
+            targetCtx.fillStyle = spotCol;
+            targetCtx.fillRect(13, 18 + bob, 4, 3);
+          }
+
+          targetCtx.fillStyle = bodyCol;
+          if (facing === "left") {
+            targetCtx.fillRect(7, 13 + bob, 6, 6);
+            targetCtx.fillRect(21, isCat ? 12 + bob : 16 + bob, 2, isCat ? 6 : 3);
+            if (isCat || isWolf) {
+              targetCtx.fillRect(8, 11 + bob, 2, 2);
+              targetCtx.fillRect(11, 11 + bob, 2, 2);
+            }
+          } else {
+            targetCtx.fillRect(18, 13 + bob, 6, 6);
+            targetCtx.fillRect(8, isCat ? 12 + bob : 16 + bob, 2, isCat ? 6 : 3);
+            if (isCat || isWolf) {
+              targetCtx.fillRect(18, 11 + bob, 2, 2);
+              targetCtx.fillRect(21, 11 + bob, 2, 2);
+            }
+          }
+
+          targetCtx.restore();
+        }
+
+        function drawWispsAndEffects(s) {
+          const wisps = [
+            { bx: 8.5, by: 2.3, phase: 0 },
+            { bx: 14.2, by: 4.4, phase: 1.7 },
+            { bx: 5.5, by: 9.5, phase: 3.1 },
+            { bx: 12.5, by: 12.5, phase: 4.5 },
+            { bx: 19.5, by: 16.2, phase: 2.2 }
+          ];
+
+          wisps.forEach((w) => {
+            const wx = (w.bx + Math.sin(animTick * 0.04 + w.phase) * 0.25) * s;
+            const wy = (w.by + Math.cos(animTick * 0.05 + w.phase) * 0.2) * s;
+            ctx.fillStyle = "rgba(126, 224, 210, 0.65)";
+            ctx.fillRect(wx - 1, wy - 1, 3, 3);
+          });
+
+          for (let i = fogClearEffects.length - 1; i >= 0; i--) {
+            const p = fogClearEffects[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.025;
+            if (p.life <= 0) {
+              fogClearEffects.splice(i, 1);
+              continue;
+            }
+            ctx.fillStyle = `rgba(255, 224, 130, ${p.life})`;
+            ctx.fillRect(p.x * s, p.y * s, 4, 4);
+          }
+
+          for (let i = chestOpenEffects.length - 1; i >= 0; i--) {
+            const c = chestOpenEffects[i];
+            c.x += c.vx;
+            c.y += c.vy;
+            c.vy += 0.0022;
+            c.life -= 0.022;
+            if (c.life <= 0) {
+              chestOpenEffects.splice(i, 1);
+              continue;
+            }
+
+            const cx = c.x * s;
+            const cy = c.y * s;
+            const rad = 12 * c.life + 2;
+            const sparkGlow = ctx.createRadialGradient(cx, cy, 1, cx, cy, rad);
+            sparkGlow.addColorStop(0, `rgba(${c.color}, ${c.life})`);
+            sparkGlow.addColorStop(1, `rgba(${c.color}, 0)`);
+            ctx.fillStyle = sparkGlow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(255, 250, 210, ${c.life})`;
+            ctx.fillRect(Math.round(cx - 2), Math.round(cy - 2), 4, 4);
+          }
+        }
+
+        /* =======================================================================
+           9. HAUPTSCHLEIFE & EINGABEN
+           ======================================================================= */
+        function gameLoop(timestamp) {
+          animTick += 1;
+
+          if (walkQueue.length > 0 && timestamp - lastMoveTime > 115) {
+            const nextStep = walkQueue.shift();
+            tryMove(nextStep.dx, nextStep.dy);
+            lastMoveTime = timestamp;
+          }
+
+          const targetCam = getTargetCamera();
+          camX += (targetCam.x - camX) * 0.14;
+          camY += (targetCam.y - camY) * 0.14;
+          if (Math.abs(targetCam.x - camX) < 0.01) camX = targetCam.x;
+          if (Math.abs(targetCam.y - camY) < 0.01) camY = targetCam.y;
+
+          drawWorld();
+          window.requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener("keydown", (e) => {
+          if (isModalOpen()) {
+            if (e.key === "Escape" && !isWrongStateLocked && !isChestOpeningAnim) {
+              closeTaskModal(true);
+              wardrobeModalBackdrop.classList.add("hidden");
+            }
+            return;
+          }
+
+          const key = e.key.toLowerCase();
+          let dx = 0;
+          let dy = 0;
+
+          if (key === "arrowup" || key === "w") dy = -1;
+          else if (key === "arrowdown" || key === "s") dy = 1;
+          else if (key === "arrowleft" || key === "a") dx = -1;
+          else if (key === "arrowright" || key === "d") dx = 1;
+          else return;
+
+          e.preventDefault();
+          walkQueue = [];
+          tryMove(dx, dy);
+        });
+
+        canvas.addEventListener("click", (e) => {
+          if (isModalOpen()) return;
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = VIEW_COLS / rect.width;
+          const scaleY = VIEW_ROWS / rect.height;
+          const tileX = Math.floor(camX + (e.clientX - rect.left) * scaleX);
+          const tileY = Math.floor(camY + (e.clientY - rect.top) * scaleY);
+
+          const path = findPathTo(tileX, tileY);
+          if (path.length > 0) {
+            walkQueue = path;
+          }
+        });
+
+        document.querySelectorAll(".dpad-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (isModalOpen()) return;
+            walkQueue = [];
+            const dir = btn.getAttribute("data-dir");
+            if (dir === "up") tryMove(0, -1);
+            else if (dir === "down") tryMove(0, 1);
+            else if (dir === "left") tryMove(-1, 0);
+            else if (dir === "right") tryMove(1, 0);
+          });
+        });
+
+        choiceButtons.forEach((btn) => {
+          btn.addEventListener("click", () => handleWordChoice(btn));
+        });
+
+        stoneChoiceButtons.forEach((btn) => {
+          btn.addEventListener("click", () => handleStoneChoice(btn));
+        });
+
+        closeTaskModalBtn.addEventListener("click", () => closeTaskModal(true));
+        continueForestBtn.addEventListener("click", () => closeTaskModal(false));
+        restartNowBtn.addEventListener("click", () => {
+          taskModalBackdrop.classList.add("hidden");
+          generateProceduralForest();
+        });
+
+        closeRewardBtn.addEventListener("click", () => {
+          rewardModalBackdrop.classList.add("hidden");
+          if (isBossLevel && bossDefeated) {
+            completeLevel();
+          }
+        });
+
+        document.getElementById("chooseFemaleBtn").addEventListener("click", () => {
+          profile.bodyType = "f";
+          openCharacterCreation();
+        });
+        document.getElementById("chooseMaleBtn").addEventListener("click", () => {
+          profile.bodyType = "m";
+          openCharacterCreation();
+        });
+        document.getElementById("startAdventureBtn").addEventListener("click", () => {
+          profile.initialized = true;
+          saveProfile();
+          charCreateBackdrop.classList.add("hidden");
+          statusBanner.textContent = "Folge dem Pfad zu Wegweiser 1.";
+        });
+
+        document.getElementById("openWardrobeBtn").addEventListener("click", () => {
+          if (!isModalOpen()) openWardrobeModal(false);
+        });
+        document.getElementById("closeWardrobeXBtn").addEventListener("click", () => {
+          wardrobeModalBackdrop.classList.add("hidden");
+        });
+        document.getElementById("wardrobeContinueBtn").addEventListener("click", () => {
+          wardrobeModalBackdrop.classList.add("hidden");
+          if (isLevelCompleteWardrobe) {
+            generateProceduralForest();
+            statusBanner.textContent = `Level ${profile.level} gestartet – neue Waldkarte!`;
+          }
+        });
+
+        copyCodeBtn.addEventListener("click", () => {
+          const code = profileCodeText.textContent || "";
+          const showCopied = () => {
+            copyCodeBtn.textContent = "Kopiert!";
+            window.setTimeout(() => {
+              copyCodeBtn.textContent = "Code kopieren";
+            }, 1600);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(showCopied).catch(() => {});
+          } else {
+            const tmp = document.createElement("textarea");
+            tmp.value = code;
+            document.body.appendChild(tmp);
+            tmp.select();
+            try {
+              document.execCommand("copy");
+              showCopied();
+            } catch (err) {}
+            document.body.removeChild(tmp);
+          }
+        });
+
+        function applyEnteredCode() {
+          const entered = codeInput.value;
+          const decoded = decodeProfileCode(entered);
+
+          if (!decoded) {
+            codeFeedback.style.color = "var(--error-text)";
+            codeFeedback.textContent = "Dieser Code ist leider ungültig. Bitte prüfe die Zeichen und versuche es erneut.";
+            return;
+          }
+
+          profile = decoded;
+          saveProfile();
+          codeFeedback.style.color = "var(--success-text)";
+          codeFeedback.textContent = "Code geladen!";
+
+          window.setTimeout(() => {
+            charCreateBackdrop.classList.add("hidden");
+            codeInput.value = "";
+            codeFeedback.textContent = "";
+            generateProceduralForest();
+            statusBanner.textContent = `Kompass-Code geladen! Willkommen zurück bei Level ${profile.level} mit deiner erspielten Ausrüstung.`;
+          }, 450);
+        }
+
+        loadCodeBtn.addEventListener("click", applyEnteredCode);
+        codeInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            applyEnteredCode();
+          }
+        });
+
+        window.addEventListener("resize", resizeCanvas);
+
+        // Start initialisieren
+        generateProceduralForest();
+        resizeCanvas();
+        if (!profile.initialized) {
+          openCharacterCreation();
+        }
+        window.requestAnimationFrame(gameLoop);
+      })();
+    </script>
+  </body>
+</html>
